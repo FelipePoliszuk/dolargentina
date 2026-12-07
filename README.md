@@ -74,3 +74,7 @@ Vercel publica `dist/` como sitio estático en cada push a `master`. GitHub Acti
 ## Autor
 
 Felipe Poliszuk. Más proyectos en https://felipepoliszuk.vercel.app.
+
+## Licencia
+
+MIT. El texto completo está en [LICENSE](LICENSE).

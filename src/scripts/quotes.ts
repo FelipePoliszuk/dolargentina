@@ -1,5 +1,6 @@
-import { formatDateTime, formatPesos } from "../lib/format";
-import { latestUpdate, type Rates } from "../lib/rates";
+import type { CurrencyCode } from "../data/rates";
+import { describeEcbRate, formatDateTime, formatPesos } from "../lib/format";
+import { latestUpdate, quoteByKey, type Rates } from "../lib/rates";
 
 /**
  * Fills every element that has a data-quote attribute. Called after each
@@ -7,8 +8,7 @@ import { latestUpdate, type Rates } from "../lib/rates";
  */
 export function renderQuotes(rates: Rates) {
   for (const element of document.querySelectorAll<HTMLElement>("[data-quote]")) {
-    const [source, id = ""] = (element.dataset.quote ?? "").split(":");
-    const quote = (source === "dollar" ? rates.dollars : rates.currencies).get(id);
+    const quote = quoteByKey(rates, element.dataset.quote ?? "");
 
     if (element.dataset.field === "updated") {
       element.textContent = quote?.updatedAt
@@ -21,6 +21,16 @@ export function renderQuotes(rates: Rates) {
     element.toggleAttribute("data-missing", value == null);
     element.textContent =
       value == null ? "Sin datos" : formatPesos(value, Number(element.dataset.decimals ?? 2));
+  }
+
+  // The notes that say where the price of an ECB currency comes from. Until
+  // its rate arrives they keep their generic text.
+  for (const element of document.querySelectorAll<HTMLElement>("[data-ecb-rate]")) {
+    const currency = element.dataset.ecbRate as CurrencyCode;
+    const perDollar = rates.ecb?.perDollar.get(currency);
+    if (rates.ecb && perDollar !== undefined) {
+      element.textContent = describeEcbRate(perDollar, currency, rates.ecb.date);
+    }
   }
 
   // The time DolarAPI last updated a quote, not the time of this request:

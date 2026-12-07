@@ -1,7 +1,7 @@
 ---
 import Calculator from "./Calculator.astro";
 import RateCard from "./RateCard.astro";
-import { CURRENCIES, DOLLAR_RATES, quoteKey } from "../data/rates";
+import { CURRENCIES, DOLLAR_RATES, ECB_CURRENCIES, quoteKey } from "../data/rates";
 
 // Each tab controls the panel with the same id: tab-dolar shows panel-dolar.
 const tabs = [
@@ -82,7 +82,17 @@ const grid = "grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3";
           <RateCard title={name} quote={quoteKey("currency", id)} decimals={decimals} />
         ))
       }
+      {
+        ECB_CURRENCIES.map(({ id, name, decimals }) => (
+          <RateCard title={name} quote={quoteKey("ecb", id, "oficial")} decimals={decimals} />
+        ))
+      }
     </div>
+    <p class="mt-4 max-w-3xl text-sm text-pretty text-gray-600 dark:text-gray-300">
+      El zloty polaco no se cotiza en Argentina: su precio en pesos se calcula con el dólar
+      oficial y <span data-ecb-rate="PLN">el cambio del Banco Central Europeo</span>. En la
+      calculadora se puede elegir otro tipo de dólar.
+    </p>
   </div>
 
   <div id="panel-calculadora" role="tabpanel" aria-labelledby="tab-calculadora" hidden class={panel}>

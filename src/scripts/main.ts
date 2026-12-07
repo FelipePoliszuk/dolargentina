@@ -10,7 +10,7 @@ const calculator = setupCalculator();
 const retryButton = document.querySelector<HTMLButtonElement>("#rates-retry");
 
 // Last quotes that arrived. A failed refresh keeps the previous ones.
-const rates: Rates = { dollars: new Map(), currencies: new Map() };
+const rates: Rates = { dollars: new Map(), currencies: new Map(), ecb: null };
 let busy = false;
 let lastAttempt = 0;
 let timer: number | undefined;
@@ -25,6 +25,7 @@ async function refresh() {
   const result = await fetchRates();
   if (result.dollars) rates.dollars = result.dollars;
   if (result.currencies) rates.currencies = result.currencies;
+  if (result.ecb) rates.ecb = result.ecb;
   if (result.errors.length > 0) {
     console.error("No se pudieron obtener algunas cotizaciones:", ...result.errors);
   }

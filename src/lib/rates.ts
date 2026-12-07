@@ -1,7 +1,12 @@
-// Fetching and parsing quotes from DolarAPI (https://dolarapi.com).
+// Fetching and parsing quotes from DolarAPI (https://dolarapi.com), and
+// the European Central Bank rates that Frankfurter serves
+// (https://frankfurter.dev) for the currencies DolarAPI does not have.
+
+import { ECB_CURRENCIES } from "../data/rates";
 
 export const DOLLARS_URL = "https://dolarapi.com/v1/dolares";
 export const CURRENCIES_URL = "https://dolarapi.com/v1/cotizaciones";
+export const ECB_URL = `https://api.frankfurter.dev/v1/latest?base=USD&symbols=${ECB_CURRENCIES.map(({ id }) => id).join(",")}`;
 
 /**
  * A quote in Argentine pesos. `buy` is the "compra" price (what the
@@ -16,11 +21,21 @@ export interface Quote {
 
 export type QuoteMap = Map<string, Quote>;
 
+/** ECB reference rates: how many units of each currency one US dollar buys. */
+export interface EcbRates {
+  /** Business day the ECB published the rates, as "2026-12-04". */
+  date: string | null;
+  /** Keyed by ISO code: PLN... Always greater than zero. */
+  perDollar: Map<string, number>;
+}
+
 export interface Rates {
   /** Keyed by `casa`: oficial, blue, bolsa, contadoconliqui... */
   dollars: QuoteMap;
   /** Keyed by `moneda`: USD, EUR, BRL, UYU, CLP. */
   currencies: QuoteMap;
+  /** null until the ECB rates load. */
+  ecb: EcbRates | null;
 }
 
 const toNumber = (value: unknown): number | null =>
@@ -50,7 +65,51 @@ export function parseQuotes(data: unknown, key: "casa" | "moneda"): QuoteMap {
   return quotes;
 }
 
-/** Most recent `fechaActualizacion` among all quotes, or null. */
+/**
+ * Turns a Frankfurter response, such as
+ * {"base":"USD","date":"2026-12-04","rates":{"PLN":4.1191}}, into ECB rates.
+ */
+export function parseEcbRates(data: unknown): EcbRates {
+  const { base, date, rates } = (data ?? {}) as Record<string, unknown>;
+  if (base !== "USD" || typeof rates !== "object" || rates === null) {
+    throw new Error("Frankfurter returned an unexpected response");
+  }
+  const perDollar = new Map<string, number>();
+  for (const [code, value] of Object.entries(rates)) {
+    const rate = toNumber(value);
+    if (rate !== null && rate > 0) perDollar.set(code, rate);
+  }
+  return {
+    date: typeof date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(date) ? date : null,
+    perDollar,
+  };
+}
+
+/**
+ * Price in pesos of a currency the ECB prices in dollars: what a dollar of
+ * the given type costs, divided by the units of the currency it buys.
+ */
+export function crossQuote(rates: Rates, currency: string, dollar: string): Quote | undefined {
+  const usd = rates.dollars.get(dollar);
+  const perDollar = rates.ecb?.perDollar.get(currency);
+  if (!usd || perDollar === undefined) return undefined;
+  const divide = (price: number | null) => (price === null ? null : price / perDollar);
+  return { buy: divide(usd.buy), sell: divide(usd.sell), updatedAt: usd.updatedAt };
+}
+
+/** The quote a `data-quote` attribute points to, see quoteKey(). */
+export function quoteByKey(rates: Rates, key: string): Quote | undefined {
+  const [source, id = "", dollar = ""] = key.split(":");
+  if (source === "dollar") return rates.dollars.get(id);
+  if (source === "currency") return rates.currencies.get(id);
+  if (source === "ecb") return crossQuote(rates, id, dollar);
+  return undefined;
+}
+
+/**
+ * Most recent `fechaActualizacion` among the DolarAPI quotes, or null. The
+ * ECB date is left out: it is a day, with no time.
+ */
 export function latestUpdate(rates: Rates): Date | null {
   let latest: Date | null = null;
   for (const map of [rates.dollars, rates.currencies]) {
@@ -67,7 +126,7 @@ export const TIMEOUT_MS = 10_000;
 async function fetchJson(url: string, fetchFn: typeof fetch): Promise<unknown> {
   const response = await fetchFn(url, { signal: AbortSignal.timeout(TIMEOUT_MS) });
   if (!response.ok) {
-    throw new Error(`DolarAPI responded ${response.status} for ${url}`);
+    throw new Error(`${new URL(url).host} responded ${response.status} for ${url}`);
   }
   return response.json();
 }
@@ -77,22 +136,31 @@ export interface FetchResult {
   dollars: QuoteMap | null;
   /** null when the request failed. */
   currencies: QuoteMap | null;
+  /** null when the request failed. */
+  ecb: EcbRates | null;
   errors: unknown[];
 }
 
 /**
- * Fetches both endpoints in parallel. One failing does not hide the
- * other: its map comes back as null and its error is in `errors`.
+ * Fetches the three sources in parallel. One failing does not hide the
+ * others: its result comes back as null and its error is in `errors`.
+ *
+ * The ECB publishes one rate per business day, and Frankfurter lets the
+ * browser cache it for a day, so most refreshes do not reach its server.
  */
 export async function fetchRates(fetchFn: typeof fetch = fetch): Promise<FetchResult> {
-  const [dollars, currencies] = await Promise.allSettled([
+  const [dollars, currencies, ecb] = await Promise.allSettled([
     fetchJson(DOLLARS_URL, fetchFn).then((data) => parseQuotes(data, "casa")),
     fetchJson(CURRENCIES_URL, fetchFn).then((data) => parseQuotes(data, "moneda")),
+    fetchJson(ECB_URL, fetchFn).then(parseEcbRates),
   ]);
+  const value = <T>(result: PromiseSettledResult<T>): T | null =>
+    result.status === "fulfilled" ? result.value : null;
   return {
-    dollars: dollars.status === "fulfilled" ? dollars.value : null,
-    currencies: currencies.status === "fulfilled" ? currencies.value : null,
-    errors: [dollars, currencies]
+    dollars: value(dollars),
+    currencies: value(currencies),
+    ecb: value(ecb),
+    errors: [dollars, currencies, ecb]
       .filter((result) => result.status === "rejected")
       .map((result) => result.reason),
   };
@@ -103,16 +171,18 @@ export async function fetchRates(fetchFn: typeof fetch = fetch): Promise<FetchRe
  * loaded. `rates` must already include whatever this refresh brought.
  */
 export function failureMessage(result: FetchResult, rates: Rates): string | null {
-  const failed = [
-    result.dollars === null && rates.dollars,
-    result.currencies === null && rates.currencies,
-  ].filter((map): map is QuoteMap => map !== false);
+  const dollars = { failed: result.dollars === null, loaded: rates.dollars.size > 0 };
+  const currencies = { failed: result.currencies === null, loaded: rates.currencies.size > 0 };
+  const ecb = { failed: result.ecb === null, loaded: rates.ecb !== null };
+  const failed = [dollars, currencies, ecb].filter((source) => source.failed);
 
   if (failed.length === 0) return null;
-  if (failed.every((map) => map.size > 0)) {
+  if (failed.every((source) => source.loaded)) {
     return "No se pudieron actualizar las cotizaciones. Se muestran los últimos datos obtenidos.";
   }
-  if (failed.length === 2 && rates.dollars.size === 0 && rates.currencies.size === 0) {
+  // Without DolarAPI there is nothing to show: the ECB currencies also
+  // need the price of the dollar.
+  if (dollars.failed && currencies.failed && !dollars.loaded && !currencies.loaded) {
     return "No se pudieron cargar las cotizaciones. Revisá tu conexión y probá de nuevo.";
   }
   return "No se pudieron cargar algunas cotizaciones.";

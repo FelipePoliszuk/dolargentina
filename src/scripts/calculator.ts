@@ -1,12 +1,17 @@
 import { CURRENCIES, DOLLAR_RATES, type CurrencyCode, type DollarType } from "../data/rates";
-import { convert, type Step } from "../lib/convert";
-import { currencySymbol, formatAmount, formatPesos, parseAmount } from "../lib/format";
+import { convert, usesDollarType, type Step } from "../lib/convert";
+import { currencySymbol, describeEcbRate, formatAmount, formatPesos, parseAmount } from "../lib/format";
 import type { Rates } from "../lib/rates";
 
 const get = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 
+/** "a", "a y b", "a, b y c". */
+const list = new Intl.ListFormat("es", { type: "conjunction" });
+
 /** "la compra del dólar blue ($ 1.640,00)", for the line under the result. */
-function describeStep({ currency, side, price }: Step, dollar: DollarType): string {
+function describeStep(step: Step, dollar: DollarType): string {
+  if (step.kind === "ecb") return describeEcbRate(step.perDollar, step.currency, step.date);
+  const { currency, side, price } = step;
   const currencyData = CURRENCIES.find(({ id }) => id === currency);
   const name =
     currency === "USD"
@@ -45,8 +50,9 @@ export function setupCalculator() {
     const dollarType = dollar.value as DollarType;
 
     prefix.textContent = currencySymbol(source);
-    // The dollar type matters only when a conversion involves dollars.
-    dollarField.hidden = source === target || (source !== "USD" && target !== "USD");
+    // The dollar type matters only when a conversion buys or sells dollars
+    // for pesos, which includes the zloty: it goes through the dollar.
+    dollarField.hidden = !usesDollarType(source, target);
     for (const row of dollarRows) row.hidden = row.dataset.dollar !== dollarType;
 
     const text = amount.value.trim();
@@ -66,7 +72,7 @@ export function setupCalculator() {
     const steps = conversion.steps.map((step) => describeStep(step, dollarType));
     show(
       formatAmount(conversion.value, target),
-      steps.length > 0 ? `Se usa ${steps.join(" y ")}.` : "",
+      steps.length > 0 ? `Se usa ${list.format(steps)}.` : "",
     );
   };
 

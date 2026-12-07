@@ -24,16 +24,29 @@ export const CURRENCIES = [
   { id: "CLP", name: "Peso chileno", decimals: 4 },
 ] as const;
 
+/**
+ * Currencies that no source in Argentina quotes. The European Central Bank
+ * publishes how many units of each one a US dollar buys, so their price
+ * in pesos is the price of a dollar divided by that rate. Keyed by ISO
+ * code, as Frankfurter (https://frankfurter.dev) serves the ECB rates.
+ */
+export const ECB_CURRENCIES = [{ id: "PLN", name: "Zloty polaco", decimals: 2 }] as const;
+
 export type DollarType = (typeof DOLLAR_RATES)[number]["id"];
-export type CurrencyCode = "ARS" | "USD" | (typeof CURRENCIES)[number]["id"];
+export type EcbCurrency = (typeof ECB_CURRENCIES)[number]["id"];
+export type CurrencyCode = "ARS" | "USD" | (typeof CURRENCIES)[number]["id"] | EcbCurrency;
 
 /** Currencies offered by the calculator. USD uses the dollar type chosen there. */
 export const CALCULATOR_CURRENCIES: readonly { code: CurrencyCode; name: string }[] = [
   { code: "ARS", name: "Peso argentino" },
   { code: "USD", name: "Dólar estadounidense" },
   ...CURRENCIES.map(({ id, name }) => ({ code: id, name })),
+  ...ECB_CURRENCIES.map(({ id, name }) => ({ code: id, name })),
 ];
 
-/** Value for the `data-quote` attribute that links an element to a quote. */
-export const quoteKey = (source: "dollar" | "currency", id: string) =>
-  `${source}:${id}`;
+/**
+ * Value for the `data-quote` attribute that links an element to a quote.
+ * An ECB currency also names the dollar type its price in pesos uses.
+ */
+export const quoteKey = (source: "dollar" | "currency" | "ecb", id: string, dollar?: DollarType) =>
+  [source, id, dollar].filter(Boolean).join(":");

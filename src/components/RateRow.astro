@@ -1,0 +1,26 @@
+---
+import ValueSkeleton from "./ValueSkeleton.astro";
+
+interface Props {
+  title: string;
+  /** Links the values to a quote, see quoteKey() in src/data/rates.ts. */
+  quote: string;
+  /** Decimals for the price in pesos. */
+  decimals?: number;
+  /** Dollar type of the row, so the calculator can show only the chosen one. */
+  dollar?: string;
+  hidden?: boolean;
+}
+
+const { title, quote, decimals = 2, dollar, hidden = false } = Astro.props;
+---
+
+<tr class="hover:bg-gray-50 dark:hover:bg-gray-700" data-dollar={dollar} hidden={hidden}>
+  <th scope="row" class="py-3 text-left font-normal">{title}</th>
+  <td class="py-3 pl-3 text-right whitespace-nowrap data-missing:text-gray-500 dark:data-missing:text-gray-300" data-quote={quote} data-field="buy" data-decimals={decimals}>
+    <ValueSkeleton class="w-16" />
+  </td>
+  <td class="py-3 pl-3 text-right whitespace-nowrap data-missing:text-gray-500 dark:data-missing:text-gray-300" data-quote={quote} data-field="sell" data-decimals={decimals}>
+    <ValueSkeleton class="w-16" />
+  </td>
+</tr>

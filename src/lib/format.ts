@@ -1,0 +1,81 @@
+import type { CurrencyCode } from "../data/rates";
+
+const LOCALE = "es-AR";
+
+/**
+ * Pesos in the Argentine format, for example "$ 1.645,00". Intl puts a
+ * no-break space after the symbol, so "$" never ends a line on its own.
+ */
+export const formatPesos = (value: number, decimals = 2): string =>
+  new Intl.NumberFormat(LOCALE, {
+    style: "currency",
+    currency: "ARS",
+    minimumFractionDigits: decimals,
+    maximumFractionDigits: decimals,
+  }).format(value);
+
+// es-AR writes the euro and the real as codes by default; their symbols
+// are unambiguous, so they read better. The other currencies keep "$",
+// "US$" or their code, so no two of them share a symbol.
+const NARROW_SYMBOL = new Set<CurrencyCode>(["EUR", "BRL"]);
+
+const currencyOptions = (currency: CurrencyCode): Intl.NumberFormatOptions => ({
+  style: "currency",
+  currency,
+  currencyDisplay: NARROW_SYMBOL.has(currency) ? "narrowSymbol" : "symbol",
+});
+
+/** The symbol formatAmount uses: "$", "US$", "€", "R$", "UYU" or "CLP". */
+export const currencySymbol = (currency: CurrencyCode): string =>
+  new Intl.NumberFormat(LOCALE, currencyOptions(currency))
+    .formatToParts(0)
+    .find(({ type }) => type === "currency")?.value ?? currency;
+
+/** An amount in any calculator currency, for example "US$ 1.234,56". */
+export function formatAmount(value: number, currency: CurrencyCode): string {
+  const options = currencyOptions(currency);
+  const { maximumFractionDigits = 2 } = new Intl.NumberFormat(LOCALE, options).resolvedOptions();
+  // Below the smallest unit (a cent, or one Chilean peso) the amount would
+  // round to zero, so show three significant digits instead.
+  if (value !== 0 && Math.abs(value) < 10 ** -maximumFractionDigits) {
+    options.maximumSignificantDigits = 3;
+  }
+  return new Intl.NumberFormat(LOCALE, options).format(value);
+}
+
+const dateTime = new Intl.DateTimeFormat(LOCALE, {
+  timeZone: "America/Argentina/Buenos_Aires",
+  hourCycle: "h23",
+  weekday: "short",
+  day: "numeric",
+  month: "short",
+  hour: "2-digit",
+  minute: "2-digit",
+});
+
+/** Date and time in Buenos Aires, for example "vie, 4 dic, 18:00". */
+export const formatDateTime = (date: Date): string => dateTime.format(date);
+
+// "1.234,56": dots group thousands and the comma separates the decimals.
+const ARGENTINE = /^[1-9]\d{0,2}(\.\d{3})+(,\d*)?$/;
+// "1234,56" or "1234.56", also "5," while typing and ",5".
+const PLAIN = /^(\d+[.,]?\d*|[.,]\d+)$/;
+// "1,234.56": commas group thousands and the dot separates the decimals.
+const ENGLISH = /^[1-9]\d{0,2}(,\d{3})+(\.\d*)?$/;
+
+/**
+ * Reads an amount typed in the Argentine style ("1.500,50"), and also
+ * with a dot for the decimals ("1500.50"), since many keyboards only
+ * offer a dot. Like in Argentina, "1.500" is fifteen hundred. Returns
+ * null for anything that is not a number of zero or more.
+ */
+export function parseAmount(text: string): number | null {
+  const compact = text.replace(/\s/g, "");
+  let normalized: string;
+  if (ARGENTINE.test(compact)) normalized = compact.replaceAll(".", "").replace(",", ".");
+  else if (PLAIN.test(compact)) normalized = compact.replace(",", ".");
+  else if (ENGLISH.test(compact)) normalized = compact.replaceAll(",", "");
+  else return null;
+  const value = Number(normalized);
+  return Number.isFinite(value) ? value : null;
+}

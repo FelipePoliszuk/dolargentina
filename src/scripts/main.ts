@@ -1,0 +1,52 @@
+import { failureMessage, fetchRates, type Rates } from "../lib/rates";
+import { setupCalculator } from "./calculator";
+import { renderQuotes, renderStatus } from "./quotes";
+import { setupTabs } from "./tabs";
+
+const REFRESH_MS = 60_000;
+
+setupTabs();
+const calculator = setupCalculator();
+const retryButton = document.querySelector<HTMLButtonElement>("#rates-retry");
+
+// Last quotes that arrived. A failed refresh keeps the previous ones.
+const rates: Rates = { dollars: new Map(), currencies: new Map() };
+let busy = false;
+let lastAttempt = 0;
+let timer: number | undefined;
+
+async function refresh() {
+  if (busy) return;
+  busy = true;
+  lastAttempt = Date.now();
+  window.clearTimeout(timer);
+  if (retryButton) retryButton.disabled = true;
+
+  const result = await fetchRates();
+  if (result.dollars) rates.dollars = result.dollars;
+  if (result.currencies) rates.currencies = result.currencies;
+  if (result.errors.length > 0) {
+    console.error("No se pudieron obtener algunas cotizaciones:", ...result.errors);
+  }
+
+  renderQuotes(rates);
+  calculator.update(rates);
+  renderStatus(failureMessage(result, rates));
+
+  if (retryButton) retryButton.disabled = false;
+  busy = false;
+  if (document.visibilityState === "visible") {
+    timer = window.setTimeout(refresh, REFRESH_MS);
+  }
+}
+
+// Refresh only while the tab is visible, and catch up when it comes back.
+document.addEventListener("visibilitychange", () => {
+  window.clearTimeout(timer);
+  if (document.visibilityState !== "visible") return;
+  const wait = Math.max(0, lastAttempt + REFRESH_MS - Date.now());
+  timer = window.setTimeout(refresh, wait);
+});
+
+retryButton?.addEventListener("click", refresh);
+refresh();

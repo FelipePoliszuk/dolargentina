@@ -1,0 +1,43 @@
+---
+import ValueSkeleton from "./ValueSkeleton.astro";
+
+interface Props {
+  title: string;
+  /** Links the values to a quote, see quoteKey() in src/data/rates.ts. */
+  quote: string;
+  /** Decimals for the price in pesos. */
+  decimals?: number;
+}
+
+const { title, quote, decimals = 2 } = Astro.props;
+const fields = [
+  { field: "buy", label: "Compra" },
+  { field: "sell", label: "Venta" },
+];
+---
+
+<article class="rounded-xl bg-white p-3 shadow-sm sm:p-4 dark:bg-gray-800">
+  <h2 class="text-lg font-bold">{title}</h2>
+  <dl class="mt-3 grid grid-cols-2 gap-2 sm:gap-3">
+    {
+      fields.map(({ field, label }) => (
+        <div class="@container rounded-lg bg-gray-100 px-2.5 py-2 dark:bg-gray-700">
+          <dt class="text-sm font-medium text-gray-600 dark:text-gray-300">{label}</dt>
+          {/* The font grows with the box (16% of its width), so the price
+              always fits on one line. */}
+          <dd
+            class="mt-1 text-[length:clamp(1rem,16cqi,1.5rem)] leading-tight font-bold whitespace-nowrap data-missing:text-base data-missing:font-medium data-missing:text-gray-600 dark:data-missing:text-gray-300"
+            data-quote={quote}
+            data-field={field}
+            data-decimals={decimals}
+          >
+            <ValueSkeleton />
+          </dd>
+        </div>
+      ))
+    }
+  </dl>
+  <p class="mt-3 min-h-5 text-sm text-gray-600 dark:text-gray-300" data-quote={quote} data-field="updated">
+    <ValueSkeleton class="w-40" />
+  </p>
+</article>

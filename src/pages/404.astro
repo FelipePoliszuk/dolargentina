@@ -1,0 +1,19 @@
+---
+import Layout from "../layouts/Layout.astro";
+---
+
+<Layout title="Página no encontrada - Dolargentina" noindex>
+  <main class="flex flex-1 flex-col items-center justify-center gap-4 p-8 text-center">
+    <p class="text-6xl font-bold" aria-hidden="true">404</p>
+    <h1 class="text-2xl font-bold text-balance">No encontramos esta página</h1>
+    <p class="max-w-md text-pretty text-gray-600 dark:text-gray-300">
+      Puede que la dirección esté mal escrita o que la página ya no exista.
+    </p>
+    <a
+      href="/"
+      class="rounded-lg bg-gray-900 px-4 py-2 font-medium text-white hover:bg-gray-700 dark:bg-gray-100 dark:text-gray-900 dark:hover:bg-white"
+    >
+      Ver las cotizaciones
+    </a>
+  </main>
+</Layout>

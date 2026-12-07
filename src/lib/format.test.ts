@@ -1,0 +1,73 @@
+import { describe, expect, it } from "vitest";
+import { currencySymbol, formatAmount, formatDateTime, formatPesos, parseAmount } from "./format";
+
+// Intl separates the symbol with a no-break space. Most checks compare
+// with a normal space, so they read like what the page shows.
+const plain = (text: string) => text.replace(/\s/g, " ");
+
+describe("formatPesos", () => {
+  it("uses the Argentine separators", () => {
+    expect(plain(formatPesos(1645))).toBe("$ 1.645,00");
+    expect(plain(formatPesos(1_234_567.891))).toBe("$ 1.234.567,89");
+  });
+
+  it("can show more decimals", () => {
+    expect(plain(formatPesos(1.5695, 4))).toBe("$ 1,5695");
+  });
+
+  it("keeps the symbol and the number on the same line", () => {
+    expect(formatPesos(1)).toBe("$ 1,00");
+  });
+});
+
+describe("formatAmount", () => {
+  it("shows each currency with its symbol or code", () => {
+    expect(plain(formatAmount(1234.5, "USD"))).toBe("US$ 1.234,50");
+    expect(plain(formatAmount(0.94, "EUR"))).toBe("€ 0,94");
+    expect(plain(formatAmount(5.79, "BRL"))).toBe("R$ 5,79");
+    expect(plain(formatAmount(41.44, "UYU"))).toBe("UYU 41,44");
+    expect(plain(formatAmount(637.4, "CLP"))).toBe("CLP 637");
+  });
+
+  it("shows three significant digits below the smallest unit", () => {
+    expect(plain(formatAmount(0.000608, "USD"))).toBe("US$ 0,000608");
+    expect(plain(formatAmount(0.637, "CLP"))).toBe("CLP 0,637");
+    expect(plain(formatAmount(0, "USD"))).toBe("US$ 0,00");
+  });
+});
+
+describe("currencySymbol", () => {
+  it("returns the symbol that formatAmount uses", () => {
+    const codes = ["ARS", "USD", "EUR", "BRL", "UYU", "CLP"] as const;
+    expect(codes.map(currencySymbol)).toEqual(["$", "US$", "€", "R$", "UYU", "CLP"]);
+  });
+});
+
+describe("formatDateTime", () => {
+  it("shows the time in Argentina", () => {
+    expect(plain(formatDateTime(new Date("2026-12-04T21:00:00Z")))).toBe("vie, 4 dic, 18:00");
+  });
+});
+
+describe("parseAmount", () => {
+  it.each([
+    ["1.500,50", 1500.5],
+    ["1500,50", 1500.5],
+    ["1500.50", 1500.5],
+    ["1,234.56", 1234.56],
+    ["1.500", 1500],
+    ["1.234.567", 1_234_567],
+    ["0.125", 0.125],
+    ["1,5", 1.5],
+    ["5,", 5],
+    [",5", 0.5],
+    [" 2 500 ", 2500],
+    ["0", 0],
+  ])("reads %j as %s", (text, expected) => {
+    expect(parseAmount(text)).toBe(expected);
+  });
+
+  it.each(["", "-5", "abc", "1e3", "1.2.3", "1,2,3", "1.23,4.5"])("rejects %j", (text) => {
+    expect(parseAmount(text)).toBeNull();
+  });
+});

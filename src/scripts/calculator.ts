@@ -5,7 +5,7 @@ import type { Rates } from "../lib/rates";
 
 const get = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 
-/** "la compra del Dólar Blue ($ 1.640,00)", for the line under the result. */
+/** "la compra del dólar blue ($ 1.640,00)", for the line under the result. */
 function describeStep({ currency, side, price }: Step, dollar: DollarType): string {
   const currencyData = CURRENCIES.find(({ id }) => id === currency);
   const name =
@@ -13,7 +13,9 @@ function describeStep({ currency, side, price }: Step, dollar: DollarType): stri
       ? DOLLAR_RATES.find(({ id }) => id === dollar)?.name
       : currencyData?.name;
   const sideName = side === "buy" ? "compra" : "venta";
-  return `la ${sideName} del ${name ?? currency} (${formatPesos(price, currencyData?.decimals ?? 2)})`;
+  // Names start with a capital for titles: "Dólar MEP" reads "dólar MEP" here.
+  const inText = name ? name[0].toLowerCase() + name.slice(1) : currency;
+  return `la ${sideName} del ${inText} (${formatPesos(price, currencyData?.decimals ?? 2)})`;
 }
 
 /** Wires the calculator form. Call update() whenever new rates arrive. */

@@ -5,18 +5,25 @@ import { CURRENCIES, DOLLAR_RATES, quoteKey } from "../data/rates";
 
 // Each tab controls the panel with the same id: tab-dolar shows panel-dolar.
 const tabs = [
-  { id: "dolar", label: "Cotizaciones" },
-  { id: "monedas", label: "Otras cotizaciones" },
-  { id: "calculadora", label: "Calculadora de divisas" },
+  { id: "dolar", label: "Dólar" },
+  { id: "monedas", label: "Otras monedas" },
+  { id: "calculadora", label: "Calculadora" },
 ];
 
 const tabButton =
-  "cursor-pointer rounded-lg border border-gray-300 bg-white p-1 text-sm font-medium shadow-lg transition-colors duration-200 lg:p-3 dark:border-gray-700 dark:bg-gray-800 aria-selected:border-gray-900 aria-selected:bg-gray-900 aria-selected:text-white dark:aria-selected:border-gray-100 dark:aria-selected:bg-gray-100 dark:aria-selected:text-gray-900";
-const panel = "container mx-auto p-4 flex-1";
-const grid = "grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3";
+  "flex-auto cursor-pointer rounded-lg px-2 py-2 text-sm font-medium transition-colors sm:flex-none sm:px-4 aria-[selected=false]:hover:bg-gray-100 dark:aria-[selected=false]:hover:bg-gray-700 aria-selected:bg-gray-900 aria-selected:text-white dark:aria-selected:bg-gray-100 dark:aria-selected:text-gray-900";
+const panel = "p-4";
+const grid = "grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3";
 ---
 
-<main class="container mx-auto pt-6 flex-1">
+<main class="container mx-auto flex-1 pt-6">
+  <div class="mx-4 mb-5">
+    <h1 class="text-2xl font-bold text-balance md:text-3xl">Cotizaciones del dólar hoy</h1>
+    <p class="mt-1 text-pretty text-gray-600 dark:text-gray-300">
+      Compra y venta en pesos argentinos. Se vuelven a consultar cada minuto.
+    </p>
+  </div>
+
   <div
     id="rates-status"
     role="alert"
@@ -36,7 +43,7 @@ const grid = "grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3";
   <div
     role="tablist"
     aria-label="Secciones"
-    class="lg:inline-flex rounded-full lg:gap-4 gap-2 mx-4 flex justify-center"
+    class="mx-4 flex gap-1 rounded-xl bg-white p-1 shadow-sm sm:inline-flex dark:bg-gray-800"
   >
     {
       tabs.map(({ id, label }, index) => (

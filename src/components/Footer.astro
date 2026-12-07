@@ -1,18 +1,34 @@
+---
+import ValueSkeleton from "./ValueSkeleton.astro";
+
+const link = "underline underline-offset-2 hover:text-gray-900 dark:hover:text-white";
+---
+
 <footer
-  class="bg-white dark:bg-gray-800 p-1 flex items-center shadow-lg border-t-2 border-gray-300"
+  class="mt-6 border-t border-gray-200 bg-white px-4 py-6 text-center text-sm text-gray-600 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300"
 >
-  <div class="mx-auto text-center">
-    <div class="flex items-center gap-2">
-      <p>Última actualización:</p>
-      <p id="last-update"></p>
-    </div>
-    <p class="text-sm opacity-80">Horarios de Argentina. Datos de DolarAPI.</p>
-    <p class="opacity-80">
-      by <a
-        target="_blank"
-        rel="noopener noreferrer"
-        href="https://felipepoliszuk.vercel.app/">Felipe Poliszuk</a
-      >
-    </p>
-  </div>
+  <p class="text-base text-gray-900 dark:text-white">
+    Última actualización: <span id="last-update"><ValueSkeleton class="w-28" /></span>
+  </p>
+  <p class="mt-1">
+    Horarios de Argentina. Datos de <a
+      class={link}
+      target="_blank"
+      rel="noopener noreferrer"
+      href="https://dolarapi.com">DolarAPI</a
+    >.
+  </p>
+  <p class="mt-1">
+    Hecho por <a
+      class={link}
+      target="_blank"
+      rel="noopener noreferrer"
+      href="https://felipepoliszuk.vercel.app/">Felipe Poliszuk</a
+    >. <a
+      class={link}
+      target="_blank"
+      rel="noopener noreferrer"
+      href="https://github.com/FelipePoliszuk/dolargentina">Código en GitHub</a
+    >.
+  </p>
 </footer>

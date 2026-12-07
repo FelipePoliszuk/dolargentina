@@ -10,34 +10,34 @@ interface Props {
 }
 
 const { title, quote, decimals = 2 } = Astro.props;
+const fields = [
+  { field: "buy", label: "Compra" },
+  { field: "sell", label: "Venta" },
+];
 ---
 
-<div class="bg-gray-100 dark:bg-gray-800 rounded-xl shadow-sm transition-transform hover:scale-[1.04]">
-  <div class="bg-white dark:bg-gray-600 shadow-xs p-4 rounded-t-xl">
-    <h2 class="text-xl font-bold">{title}</h2>
-  </div>
-  <dl class="mt-4 grid grid-cols-2 gap-4 p-4">
-    <div class="@container rounded-md dark:bg-gray-600 bg-white md:py-4 md:px-4 lg:py-3 lg:px-2 px-2 py-2 shadow-xs">
-      <dt class="flex items-center gap-1 font-medium text-gray-500">
-        <img class="w-5" src="/arrow-up.svg" alt="" />
-        <span class="dark:text-gray-300">Compra</span>
-      </dt>
-      <dd class="mt-2 text-lg @min-[7rem]:text-xl @min-[8.75rem]:text-2xl font-bold whitespace-nowrap tabular-nums data-missing:text-base data-missing:font-medium data-missing:text-gray-500 dark:data-missing:text-gray-300" data-quote={quote} data-field="buy" data-decimals={decimals}>
-        <ValueSkeleton />
-      </dd>
-    </div>
-
-    <div class="@container rounded-md dark:bg-gray-600 bg-white md:py-4 md:px-4 lg:py-3 lg:px-2 px-2 py-2 shadow-xs">
-      <dt class="flex items-center gap-1 font-medium text-gray-500">
-        <img class="w-5" src="/arrow-down.svg" alt="" />
-        <span class="dark:text-gray-300">Venta</span>
-      </dt>
-      <dd class="mt-2 text-lg @min-[7rem]:text-xl @min-[8.75rem]:text-2xl font-bold whitespace-nowrap tabular-nums data-missing:text-base data-missing:font-medium data-missing:text-gray-500 dark:data-missing:text-gray-300" data-quote={quote} data-field="sell" data-decimals={decimals}>
-        <ValueSkeleton />
-      </dd>
-    </div>
+<article class="rounded-xl bg-white p-3 shadow-sm sm:p-4 dark:bg-gray-800">
+  <h2 class="text-lg font-bold">{title}</h2>
+  <dl class="mt-3 grid grid-cols-2 gap-2 sm:gap-3">
+    {
+      fields.map(({ field, label }) => (
+        <div class="@container rounded-lg bg-gray-100 px-2.5 py-2 dark:bg-gray-700">
+          <dt class="text-sm font-medium text-gray-600 dark:text-gray-300">{label}</dt>
+          {/* The font grows with the box (16% of its width), so the price
+              always fits on one line. */}
+          <dd
+            class="mt-1 text-[length:clamp(1rem,16cqi,1.5rem)] leading-tight font-bold whitespace-nowrap tabular-nums data-missing:text-base data-missing:font-medium data-missing:text-gray-600 dark:data-missing:text-gray-300"
+            data-quote={quote}
+            data-field={field}
+            data-decimals={decimals}
+          >
+            <ValueSkeleton />
+          </dd>
+        </div>
+      ))
+    }
   </dl>
-  <p class="min-h-5 px-4 pb-4 text-sm text-gray-600 dark:text-gray-300" data-quote={quote} data-field="updated">
+  <p class="mt-3 min-h-5 text-sm text-gray-600 dark:text-gray-300" data-quote={quote} data-field="updated">
     <ValueSkeleton class="w-40" />
   </p>
-</div>
+</article>

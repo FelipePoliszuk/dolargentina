@@ -14,10 +14,10 @@ export const formatPesos = (value: number, decimals = 2): string =>
     maximumFractionDigits: decimals,
   }).format(value);
 
-// es-AR writes the euro and the real as codes by default; their symbols
-// are unambiguous, so they read better. The other currencies keep "$",
-// "US$" or their code, so no two of them share a symbol.
-const NARROW_SYMBOL = new Set<CurrencyCode>(["EUR", "BRL"]);
+// es-AR writes the euro, the real and the zloty as codes by default; their
+// symbols are unambiguous, so they read better. The other currencies keep
+// "$", "US$" or their code, so no two of them share a symbol.
+const NARROW_SYMBOL = new Set<CurrencyCode>(["EUR", "BRL", "PLN"]);
 
 const currencyOptions = (currency: CurrencyCode): Intl.NumberFormatOptions => ({
   style: "currency",
@@ -25,7 +25,7 @@ const currencyOptions = (currency: CurrencyCode): Intl.NumberFormatOptions => ({
   currencyDisplay: NARROW_SYMBOL.has(currency) ? "narrowSymbol" : "symbol",
 });
 
-/** The symbol formatAmount uses: "$", "US$", "€", "R$", "UYU" or "CLP". */
+/** The symbol formatAmount uses: "$", "US$", "€", "R$", "UYU", "CLP" or "zł". */
 export const currencySymbol = (currency: CurrencyCode): string =>
   new Intl.NumberFormat(LOCALE, currencyOptions(currency))
     .formatToParts(0)
@@ -55,6 +55,28 @@ const dateTime = new Intl.DateTimeFormat(LOCALE, {
 
 /** Date and time in Buenos Aires, for example "vie, 4 dic, 18:00". */
 export const formatDateTime = (date: Date): string => dateTime.format(date);
+
+// A day with no time, such as "2026-12-04", is read as midnight UTC, so it
+// is formatted in UTC: in Buenos Aires that midnight is still the day before.
+const day = new Intl.DateTimeFormat(LOCALE, { timeZone: "UTC", day: "numeric", month: "long" });
+
+/** A day such as "2026-12-04" as "4 de diciembre". */
+export const formatDay = (isoDate: string): string => day.format(new Date(`${isoDate}T00:00:00Z`));
+
+/** What one dollar buys of a currency, for example "US$ 1 = zł 4,1191". */
+export function formatPerDollar(perDollar: number, currency: CurrencyCode): string {
+  const options = { ...currencyOptions(currency), minimumFractionDigits: 4, maximumFractionDigits: 4 };
+  return `${currencySymbol("USD")} 1 = ${new Intl.NumberFormat(LOCALE, options).format(perDollar)}`;
+}
+
+/**
+ * The ECB rate in a sentence, for example "el cambio del Banco Central
+ * Europeo del 4 de diciembre (US$ 1 = zł 4,1191)".
+ */
+export function describeEcbRate(perDollar: number, currency: CurrencyCode, date: string | null): string {
+  const when = date ? ` del ${formatDay(date)}` : "";
+  return `el cambio del Banco Central Europeo${when} (${formatPerDollar(perDollar, currency)})`;
+}
 
 // "1.234,56": dots group thousands and the comma separates the decimals.
 const ARGENTINE = /^[1-9]\d{0,2}(\.\d{3})+(,\d*)?$/;

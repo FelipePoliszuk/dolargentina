@@ -2,15 +2,20 @@ import { describe, expect, it } from "vitest";
 import {
   CURRENCIES_URL,
   DOLLARS_URL,
+  ECB_URL,
+  crossQuote,
   failureMessage,
   fetchRates,
   latestUpdate,
+  parseEcbRates,
   parseQuotes,
+  quoteByKey,
   type FetchResult,
   type QuoteMap,
+  type Rates,
 } from "./rates";
 
-// Trimmed copies of real DolarAPI responses.
+// Trimmed copies of real DolarAPI and Frankfurter responses.
 const dollars = [
   {
     moneda: "USD",
@@ -39,6 +44,13 @@ const currencies = [
     fechaActualizacion: "2026-12-04T17:54:00.000Z",
   },
 ];
+const ecb = { amount: 1, base: "USD", date: "2026-12-04", rates: { PLN: 4.1191 } };
+
+const loaded = (): Rates => ({
+  dollars: parseQuotes(dollars, "casa"),
+  currencies: parseQuotes(currencies, "moneda"),
+  ecb: parseEcbRates(ecb),
+});
 
 describe("parseQuotes", () => {
   it("keys the quotes by the given field", () => {
@@ -69,17 +81,70 @@ describe("parseQuotes", () => {
   });
 });
 
+describe("parseEcbRates", () => {
+  it("reads the rates per dollar and their date", () => {
+    expect(parseEcbRates(ecb)).toEqual({
+      date: "2026-12-04",
+      perDollar: new Map([["PLN", 4.1191]]),
+    });
+  });
+
+  it("skips invalid rates and dates", () => {
+    const rates = parseEcbRates({ base: "USD", date: "4/12", rates: { PLN: "4.1", CZK: 0, HUF: 365.2 } });
+    expect(rates).toEqual({ date: null, perDollar: new Map([["HUF", 365.2]]) });
+  });
+
+  it("throws when the rates are missing or not per dollar", () => {
+    expect(() => parseEcbRates({ ...ecb, base: "EUR" })).toThrow("unexpected response");
+    expect(() => parseEcbRates({ message: "not found" })).toThrow("unexpected response");
+    expect(() => parseEcbRates(null)).toThrow("unexpected response");
+  });
+});
+
+describe("crossQuote", () => {
+  it("divides the price of the dollar type by the units it buys", () => {
+    expect(crossQuote(loaded(), "PLN", "blue")).toEqual({
+      buy: 1640 / 4.1191,
+      sell: 1660 / 4.1191,
+      updatedAt: new Date("2026-12-04T21:00:00.000Z"),
+    });
+  });
+
+  it("keeps a missing price missing", () => {
+    const rates = loaded();
+    rates.dollars.set("tarjeta", { buy: null, sell: 2138.5, updatedAt: null });
+    expect(crossQuote(rates, "PLN", "tarjeta")).toEqual({
+      buy: null,
+      sell: 2138.5 / 4.1191,
+      updatedAt: null,
+    });
+  });
+
+  it("returns undefined without the dollar type or the ECB rate", () => {
+    expect(crossQuote(loaded(), "PLN", "cripto")).toBeUndefined();
+    expect(crossQuote(loaded(), "CZK", "oficial")).toBeUndefined();
+    expect(crossQuote({ ...loaded(), ecb: null }, "PLN", "oficial")).toBeUndefined();
+  });
+});
+
+describe("quoteByKey", () => {
+  it("finds the quote of each kind of key", () => {
+    const rates = loaded();
+    expect(quoteByKey(rates, "dollar:oficial")?.sell).toBe(1645);
+    expect(quoteByKey(rates, "currency:EUR")?.buy).toBe(1743.54);
+    expect(quoteByKey(rates, "ecb:PLN:oficial")?.sell).toBeCloseTo(1645 / 4.1191);
+    expect(quoteByKey(rates, "other:PLN")).toBeUndefined();
+  });
+});
+
 describe("latestUpdate", () => {
-  it("returns the most recent update among all quotes", () => {
-    const rates = {
-      dollars: parseQuotes(dollars, "casa"),
-      currencies: parseQuotes(currencies, "moneda"),
-    };
+  it("returns the most recent update among the DolarAPI quotes", () => {
+    const rates = { ...loaded(), ecb: { date: "2026-12-07", perDollar: new Map() } };
     expect(latestUpdate(rates)).toEqual(new Date("2026-12-04T21:00:00.000Z"));
   });
 
   it("returns null when there are no dates", () => {
-    expect(latestUpdate({ dollars: new Map(), currencies: new Map() })).toBeNull();
+    expect(latestUpdate({ dollars: new Map(), currencies: new Map(), ecb: null })).toBeNull();
   });
 });
 
@@ -93,26 +158,33 @@ describe("fetchRates", () => {
       return route();
     };
   const json = (data: unknown): Route => () => Response.json(data);
+  const serverError: Route = () => new Response("Internal Server Error", { status: 500 });
 
-  it("returns both lists", async () => {
+  it("asks Frankfurter for the ECB currencies per dollar", () => {
+    expect(ECB_URL).toBe("https://api.frankfurter.dev/v1/latest?base=USD&symbols=PLN");
+  });
+
+  it("returns the three sources", async () => {
     const result = await fetchRates(
-      fakeFetch({ [DOLLARS_URL]: json(dollars), [CURRENCIES_URL]: json(currencies) }),
+      fakeFetch({ [DOLLARS_URL]: json(dollars), [CURRENCIES_URL]: json(currencies), [ECB_URL]: json(ecb) }),
     );
     expect(result.dollars?.get("oficial")?.sell).toBe(1645);
     expect(result.currencies?.get("EUR")?.buy).toBe(1743.54);
+    expect(result.ecb?.perDollar.get("PLN")).toBe(4.1191);
     expect(result.errors).toEqual([]);
   });
 
-  it("keeps one list when the other request fails", async () => {
+  it("keeps the other sources when one request fails", async () => {
     const result = await fetchRates(
-      fakeFetch({
-        [DOLLARS_URL]: json(dollars),
-        [CURRENCIES_URL]: () => new Response("Internal Server Error", { status: 500 }),
-      }),
+      fakeFetch({ [DOLLARS_URL]: json(dollars), [CURRENCIES_URL]: serverError, [ECB_URL]: serverError }),
     );
     expect(result.dollars?.size).toBe(2);
     expect(result.currencies).toBeNull();
-    expect(String(result.errors[0])).toContain("responded 500");
+    expect(result.ecb).toBeNull();
+    expect(result.errors.map(String)).toEqual([
+      expect.stringContaining("dolarapi.com responded 500"),
+      expect.stringContaining("api.frankfurter.dev responded 500"),
+    ]);
   });
 
   it("reports network errors and unexpected bodies", async () => {
@@ -122,41 +194,54 @@ describe("fetchRates", () => {
           throw new TypeError("Failed to fetch");
         },
         [CURRENCIES_URL]: json({ error: "rate limited" }),
+        [ECB_URL]: json({ message: "not found" }),
       }),
     );
     expect(result.dollars).toBeNull();
     expect(result.currencies).toBeNull();
-    expect(result.errors).toHaveLength(2);
+    expect(result.ecb).toBeNull();
+    expect(result.errors).toHaveLength(3);
   });
 });
 
 describe("failureMessage", () => {
   const some: QuoteMap = parseQuotes(dollars, "casa");
   const none: QuoteMap = new Map();
-  const result = (dollarsLoaded: boolean, currenciesLoaded: boolean): FetchResult => ({
+  const ecbRates = parseEcbRates(ecb);
+  const result = (dollarsLoaded: boolean, currenciesLoaded: boolean, ecbLoaded = true): FetchResult => ({
     dollars: dollarsLoaded ? some : null,
     currencies: currenciesLoaded ? some : null,
+    ecb: ecbLoaded ? ecbRates : null,
     errors: [],
   });
+  const all: Rates = { dollars: some, currencies: some, ecb: ecbRates };
+  const nothing: Rates = { dollars: none, currencies: none, ecb: null };
 
   it("returns null when everything loaded", () => {
-    expect(failureMessage(result(true, true), { dollars: some, currencies: some })).toBeNull();
+    expect(failureMessage(result(true, true), all)).toBeNull();
   });
 
   it("says the last data is shown when a refresh fails", () => {
-    expect(failureMessage(result(false, false), { dollars: some, currencies: some })).toContain(
+    expect(failureMessage(result(false, false, false), all)).toContain(
       "Se muestran los últimos datos obtenidos.",
     );
   });
 
   it("asks to check the connection when nothing ever loaded", () => {
-    expect(failureMessage(result(false, false), { dollars: none, currencies: none })).toContain(
+    expect(failureMessage(result(false, false, false), nothing)).toContain("Revisá tu conexión");
+  });
+
+  it("asks to check the connection when only the ECB rate loaded", () => {
+    expect(failureMessage(result(false, false), { ...nothing, ecb: ecbRates })).toContain(
       "Revisá tu conexión",
     );
   });
 
   it("mentions missing quotes when only part of them loaded", () => {
-    expect(failureMessage(result(true, false), { dollars: some, currencies: none })).toBe(
+    expect(failureMessage(result(true, false), { ...all, currencies: none })).toBe(
+      "No se pudieron cargar algunas cotizaciones.",
+    );
+    expect(failureMessage(result(true, true, false), { ...all, ecb: null })).toBe(
       "No se pudieron cargar algunas cotizaciones.",
     );
   });

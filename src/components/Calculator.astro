@@ -1,6 +1,6 @@
 ---
 import RateRow from "./RateRow.astro";
-import { CALCULATOR_CURRENCIES, CURRENCIES, DOLLAR_RATES, quoteKey } from "../data/rates";
+import { CALCULATOR_CURRENCIES, CURRENCIES, DOLLAR_RATES, ECB_CURRENCIES, quoteKey } from "../data/rates";
 
 const label = "mb-2 block font-semibold";
 const field =
@@ -106,7 +106,8 @@ const note = "text-sm text-gray-600 dark:text-gray-300";
 
       <p class={note}>
         Al pasar una moneda a pesos se usa su precio de compra, y al pasar de pesos a otra moneda, su
-        precio de venta.
+        precio de venta. El zloty polaco pasa por el dólar elegido, con el cambio del Banco Central
+        Europeo.
       </p>
     </div>
 
@@ -131,6 +132,21 @@ const note = "text-sm text-gray-600 dark:text-gray-300";
             CURRENCIES.map(({ id, name, decimals }) => (
               <RateRow title={name} quote={quoteKey("currency", id)} decimals={decimals} />
             ))
+          }
+          {
+            // The price in pesos of an ECB currency depends on the dollar
+            // type too, so it also has one row per type.
+            ECB_CURRENCIES.flatMap(({ id: code, name, decimals }) =>
+              DOLLAR_RATES.map(({ id }) => (
+                <RateRow
+                  title={name}
+                  quote={quoteKey("ecb", code, id)}
+                  decimals={decimals}
+                  dollar={id}
+                  hidden={id !== "oficial"}
+                />
+              )),
+            )
           }
         </tbody>
       </table>

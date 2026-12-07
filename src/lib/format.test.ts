@@ -1,5 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { currencySymbol, formatAmount, formatDateTime, formatPesos, parseAmount } from "./format";
+import {
+  currencySymbol,
+  describeEcbRate,
+  formatAmount,
+  formatDateTime,
+  formatDay,
+  formatPerDollar,
+  formatPesos,
+  parseAmount,
+} from "./format";
 
 // Intl separates the symbol with a no-break space. Most checks compare
 // with a normal space, so they read like what the page shows.
@@ -27,6 +36,7 @@ describe("formatAmount", () => {
     expect(plain(formatAmount(5.79, "BRL"))).toBe("R$ 5,79");
     expect(plain(formatAmount(41.44, "UYU"))).toBe("UYU 41,44");
     expect(plain(formatAmount(637.4, "CLP"))).toBe("CLP 637");
+    expect(plain(formatAmount(411.91, "PLN"))).toBe("zł 411,91");
   });
 
   it("shows three significant digits below the smallest unit", () => {
@@ -38,14 +48,41 @@ describe("formatAmount", () => {
 
 describe("currencySymbol", () => {
   it("returns the symbol that formatAmount uses", () => {
-    const codes = ["ARS", "USD", "EUR", "BRL", "UYU", "CLP"] as const;
-    expect(codes.map(currencySymbol)).toEqual(["$", "US$", "€", "R$", "UYU", "CLP"]);
+    const codes = ["ARS", "USD", "EUR", "BRL", "UYU", "CLP", "PLN"] as const;
+    expect(codes.map(currencySymbol)).toEqual(["$", "US$", "€", "R$", "UYU", "CLP", "zł"]);
   });
 });
 
 describe("formatDateTime", () => {
   it("shows the time in Argentina", () => {
     expect(plain(formatDateTime(new Date("2026-12-04T21:00:00Z")))).toBe("vie, 4 dic, 18:00");
+  });
+});
+
+describe("formatDay", () => {
+  it("shows the same day in any time zone", () => {
+    expect(formatDay("2026-12-04")).toBe("4 de diciembre");
+    expect(formatDay("2027-01-01")).toBe("1 de enero");
+  });
+});
+
+describe("formatPerDollar", () => {
+  it("shows what one dollar buys, with four decimals", () => {
+    expect(plain(formatPerDollar(4.1191, "PLN"))).toBe("US$ 1 = zł 4,1191");
+  });
+});
+
+describe("describeEcbRate", () => {
+  it("names the ECB, the day and the rate", () => {
+    expect(plain(describeEcbRate(4.1191, "PLN", "2026-12-04"))).toBe(
+      "el cambio del Banco Central Europeo del 4 de diciembre (US$ 1 = zł 4,1191)",
+    );
+  });
+
+  it("leaves out the day when it is unknown", () => {
+    expect(plain(describeEcbRate(4.1191, "PLN", null))).toBe(
+      "el cambio del Banco Central Europeo (US$ 1 = zł 4,1191)",
+    );
   });
 });
 

@@ -106,7 +106,7 @@ import CotizacionRow from "./CotizacionRow.astro";
 
         <div class="w-full">
           <!-- Tabla de cotizaciones -->
-          <table class="w-full min-w-container">
+          <table class="w-full">
             <!-- Encabezado -->
             <thead>
               <tr class="border-b dark:border-gray-400 border-gray-800">
@@ -176,7 +176,7 @@ import CotizacionRow from "./CotizacionRow.astro";
       });
     }
 
-    Object.entries(tabs).forEach(([key, { button, content }]) => {
+    Object.values(tabs).forEach(({ button, content }) => {
       button?.addEventListener("click", () => {
         resetTabs();
         // Primero removemos TODAS las clases de fondo previas

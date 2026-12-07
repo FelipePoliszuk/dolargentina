@@ -50,18 +50,59 @@ export function parseQuotes(data: unknown, key: "casa" | "moneda"): QuoteMap {
   return quotes;
 }
 
-async function fetchJson(url: string): Promise<unknown> {
-  const response = await fetch(url);
+/** Requests that take longer than this are aborted. */
+export const TIMEOUT_MS = 10_000;
+
+async function fetchJson(url: string, fetchFn: typeof fetch): Promise<unknown> {
+  const response = await fetchFn(url, { signal: AbortSignal.timeout(TIMEOUT_MS) });
+  if (!response.ok) {
+    throw new Error(`DolarAPI responded ${response.status} for ${url}`);
+  }
   return response.json();
 }
 
-export async function fetchRates(): Promise<Rates> {
-  const [dollars, currencies] = await Promise.all([
-    fetchJson(DOLLARS_URL),
-    fetchJson(CURRENCIES_URL),
+export interface FetchResult {
+  /** null when the request failed. */
+  dollars: QuoteMap | null;
+  /** null when the request failed. */
+  currencies: QuoteMap | null;
+  errors: unknown[];
+}
+
+/**
+ * Fetches both endpoints in parallel. One failing does not hide the
+ * other: its map comes back as null and its error is in `errors`.
+ */
+export async function fetchRates(fetchFn: typeof fetch = fetch): Promise<FetchResult> {
+  const [dollars, currencies] = await Promise.allSettled([
+    fetchJson(DOLLARS_URL, fetchFn).then((data) => parseQuotes(data, "casa")),
+    fetchJson(CURRENCIES_URL, fetchFn).then((data) => parseQuotes(data, "moneda")),
   ]);
   return {
-    dollars: parseQuotes(dollars, "casa"),
-    currencies: parseQuotes(currencies, "moneda"),
+    dollars: dollars.status === "fulfilled" ? dollars.value : null,
+    currencies: currencies.status === "fulfilled" ? currencies.value : null,
+    errors: [dollars, currencies]
+      .filter((result) => result.status === "rejected")
+      .map((result) => result.reason),
   };
+}
+
+/**
+ * Message for the status banner after a refresh, or null if everything
+ * loaded. `rates` must already include whatever this refresh brought.
+ */
+export function failureMessage(result: FetchResult, rates: Rates): string | null {
+  const failed = [
+    result.dollars === null && rates.dollars,
+    result.currencies === null && rates.currencies,
+  ].filter((map): map is QuoteMap => map !== false);
+
+  if (failed.length === 0) return null;
+  if (failed.every((map) => map.size > 0)) {
+    return "No se pudieron actualizar las cotizaciones. Se muestran los últimos datos obtenidos.";
+  }
+  if (failed.length === 2 && rates.dollars.size === 0 && rates.currencies.size === 0) {
+    return "No se pudieron cargar las cotizaciones. Revisá tu conexión y probá de nuevo.";
+  }
+  return "No se pudieron cargar algunas cotizaciones.";
 }

@@ -1,4 +1,6 @@
 ---
+import ValueSkeleton from "./ValueSkeleton.astro";
+
 interface Props {
   title: string;
   /** Links the values to a quote, see quoteKey() in src/data/rates.ts. */
@@ -18,7 +20,9 @@ const { title, quote } = Astro.props;
         <img class="w-5" src="/arrow-up.svg" alt="" />
         <span class="dark:text-gray-300">Compra</span>
       </div>
-      <div class="mt-2 lg:text-2xl text-xl font-bold" data-quote={quote} data-field="buy"></div>
+      <div class="mt-2 lg:text-2xl text-xl font-bold data-missing:text-base data-missing:font-medium data-missing:text-gray-500 dark:data-missing:text-gray-300" data-quote={quote} data-field="buy">
+        <ValueSkeleton />
+      </div>
     </div>
 
     <div class="rounded-md dark:bg-gray-600 bg-white md:py-4 md:px-4 lg:py-3 lg:px-2 px-2 py-2 shadow-xs">
@@ -26,7 +30,9 @@ const { title, quote } = Astro.props;
         <img class="w-5" src="/arrow-down.svg" alt="" />
         <span class="dark:text-gray-300">Venta</span>
       </div>
-      <div class="mt-2 lg:text-2xl text-xl font-bold" data-quote={quote} data-field="sell"></div>
+      <div class="mt-2 lg:text-2xl text-xl font-bold data-missing:text-base data-missing:font-medium data-missing:text-gray-500 dark:data-missing:text-gray-300" data-quote={quote} data-field="sell">
+        <ValueSkeleton />
+      </div>
     </div>
   </div>
 </div>

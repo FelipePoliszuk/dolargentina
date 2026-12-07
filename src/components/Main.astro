@@ -15,6 +15,22 @@ const grid = "grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3";
 ---
 
 <main class="container mx-auto pt-6 flex-1">
+  <div
+    id="rates-status"
+    role="alert"
+    hidden
+    class="mx-4 mb-4 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-amber-900 dark:border-amber-700 dark:bg-amber-950 dark:text-amber-100"
+  >
+    <p id="rates-status-text"></p>
+    <button
+      id="rates-retry"
+      type="button"
+      class="rounded-md bg-amber-900 px-3 py-1.5 text-sm font-medium text-white hover:bg-amber-800 disabled:opacity-60 dark:bg-amber-200 dark:text-amber-950 dark:hover:bg-amber-100"
+    >
+      Reintentar
+    </button>
+  </div>
+
   <div class="lg:inline-flex rounded-full lg:gap-4 gap-2 mx-4 flex justify-center">
     {
       tabs.map(({ panel, label }, index) => (

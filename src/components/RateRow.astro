@@ -1,0 +1,15 @@
+---
+interface Props {
+  title: string;
+  /** Links the values to a quote, see quoteKey() in src/data/rates.ts. */
+  quote: string;
+}
+
+const { title, quote } = Astro.props;
+---
+
+<tr class="hover:bg-gray-50 dark:hover:bg-gray-700">
+  <td class="py-3 text-left">{title}</td>
+  <td class="py-3 text-right" data-quote={quote} data-field="buy"></td>
+  <td class="py-3 text-right" data-quote={quote} data-field="sell"></td>
+</tr>

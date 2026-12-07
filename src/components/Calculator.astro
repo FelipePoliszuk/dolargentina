@@ -1,0 +1,73 @@
+---
+import RateRow from "./RateRow.astro";
+import { CALCULATOR_CURRENCIES, CURRENCIES, quoteKey } from "../data/rates";
+
+const field =
+  "p-2 border border-gray-800 dark:border-gray-400 rounded-lg w-full dark:bg-gray-800 bg-white";
+---
+
+<div class="lg:px-10 px-4 py-8 rounded-2xl dark:bg-gray-800 bg-white">
+  <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+    <div class="py-3 px-5 space-y-6">
+      <label class="block font-semibold">Cantidad:</label>
+      <div class="relative">
+        <span class="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 font-semibold">$</span>
+        <input
+          id="amount"
+          type="number"
+          class="w-full px-8 py-2 border border-gray-800 dark:border-gray-400 rounded-lg"
+          value="1"
+        />
+      </div>
+
+      <label class="block font-semibold">De:</label>
+      <select id="from" class={field}>
+        {
+          CALCULATOR_CURRENCIES.map(({ code, name }) => (
+            <option value={code} selected={code === "USD"}>
+              {name}
+            </option>
+          ))
+        }
+      </select>
+
+      <label class="block font-semibold">A:</label>
+      <select id="to" class={field}>
+        {
+          CALCULATOR_CURRENCIES.map(({ code, name }) => (
+            <option value={code} selected={code === "EUR"}>
+              {name}
+            </option>
+          ))
+        }
+      </select>
+
+      <div class="pt-4 font-semibold">
+        <span>Equivale a:</span>
+        <div class="flex items-center justify-between">
+          <span id="result" class="text-4xl font-bold"></span>
+        </div>
+      </div>
+    </div>
+
+    <div class="w-full">
+      <table class="w-full">
+        <thead>
+          <tr class="border-b dark:border-gray-400 border-gray-800">
+            <th class="py-3 text-left font-semibold">Cotizaciones</th>
+            <th class="py-3 text-right font-semibold">Compra</th>
+            <th class="py-3 text-right font-semibold">Venta</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-gray-200 dark:divide-gray-700">
+          <RateRow title="Dólar Oficial" quote={quoteKey("dollar", "oficial")} />
+          {
+            CURRENCIES.map(({ id, name }) => (
+              <RateRow title={name} quote={quoteKey("currency", id)} />
+            ))
+          }
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>

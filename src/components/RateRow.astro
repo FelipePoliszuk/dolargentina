@@ -17,10 +17,10 @@ const { title, quote, decimals = 2, dollar, hidden = false } = Astro.props;
 
 <tr class="hover:bg-gray-50 dark:hover:bg-gray-700" data-dollar={dollar} hidden={hidden}>
   <th scope="row" class="py-3 text-left font-normal">{title}</th>
-  <td class="py-3 pl-3 text-right whitespace-nowrap tabular-nums data-missing:text-gray-500 dark:data-missing:text-gray-300" data-quote={quote} data-field="buy" data-decimals={decimals}>
+  <td class="py-3 pl-3 text-right whitespace-nowrap data-missing:text-gray-500 dark:data-missing:text-gray-300" data-quote={quote} data-field="buy" data-decimals={decimals}>
     <ValueSkeleton class="w-16" />
   </td>
-  <td class="py-3 pl-3 text-right whitespace-nowrap tabular-nums data-missing:text-gray-500 dark:data-missing:text-gray-300" data-quote={quote} data-field="sell" data-decimals={decimals}>
+  <td class="py-3 pl-3 text-right whitespace-nowrap data-missing:text-gray-500 dark:data-missing:text-gray-300" data-quote={quote} data-field="sell" data-decimals={decimals}>
     <ValueSkeleton class="w-16" />
   </td>
 </tr>

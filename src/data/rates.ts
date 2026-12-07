@@ -24,16 +24,14 @@ export const CURRENCIES = [
   { id: "CLP", name: "Peso Chileno", decimals: 4 },
 ] as const;
 
+export type DollarType = (typeof DOLLAR_RATES)[number]["id"];
 export type CurrencyCode = "ARS" | "USD" | (typeof CURRENCIES)[number]["id"];
 
-/** Currencies offered by the calculator. USD uses the official rate. */
+/** Currencies offered by the calculator. USD uses the dollar type chosen there. */
 export const CALCULATOR_CURRENCIES: readonly { code: CurrencyCode; name: string }[] = [
-  { code: "USD", name: "Dólar Oficial" },
-  { code: "EUR", name: "Euro" },
-  { code: "BRL", name: "Real Brasileño" },
-  { code: "UYU", name: "Peso Uruguayo" },
-  { code: "CLP", name: "Peso Chileno" },
   { code: "ARS", name: "Peso Argentino" },
+  { code: "USD", name: "Dólar Estadounidense" },
+  ...CURRENCIES.map(({ id, name }) => ({ code: id, name })),
 ];
 
 /** Value for the `data-quote` attribute that links an element to a quote. */

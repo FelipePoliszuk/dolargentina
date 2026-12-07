@@ -1,57 +1,113 @@
 ---
 import RateRow from "./RateRow.astro";
-import { CALCULATOR_CURRENCIES, CURRENCIES, quoteKey } from "../data/rates";
+import { CALCULATOR_CURRENCIES, CURRENCIES, DOLLAR_RATES, quoteKey } from "../data/rates";
 
+const label = "mb-2 block font-semibold";
 const field =
-  "p-2 border border-gray-800 dark:border-gray-400 rounded-lg w-full dark:bg-gray-800 bg-white";
+  "w-full rounded-lg border border-gray-500 bg-white p-2 dark:border-gray-400 dark:bg-gray-800";
+const note = "text-sm text-gray-600 dark:text-gray-300";
 ---
 
 <div class="lg:px-10 px-4 py-8 rounded-2xl dark:bg-gray-800 bg-white">
-  <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-    <div class="py-3 px-5 space-y-6">
-      <label for="amount" class="block font-semibold">Cantidad</label>
-      <div class="relative">
-        <span class="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 font-semibold" aria-hidden="true">$</span>
-        <input
-          id="amount"
-          type="number"
-          class="w-full px-8 py-2 border border-gray-800 dark:border-gray-400 rounded-lg"
-          value="1"
-        />
+  <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+    <div class="py-3 sm:px-5 space-y-5">
+      <div>
+        <label for="amount" class={label}>Cantidad</label>
+        <div
+          class="flex items-center rounded-lg border border-gray-500 bg-white focus-within:outline-2 focus-within:outline-offset-2 has-[[aria-invalid=true]]:border-red-700 dark:border-gray-400 dark:bg-gray-800 dark:has-[[aria-invalid=true]]:border-red-300"
+        >
+          <span id="amount-prefix" class="pl-3 font-semibold text-gray-500 dark:text-gray-300" aria-hidden="true"
+            >US$</span
+          >
+          <input
+            id="amount"
+            type="text"
+            inputmode="decimal"
+            autocomplete="off"
+            value="1"
+            aria-describedby="amount-error"
+            class="w-full min-w-0 bg-transparent px-2 py-2 tabular-nums outline-none"
+          />
+        </div>
+        <p id="amount-error" class="mt-1 text-sm text-red-700 dark:text-red-300" hidden>
+          Ingresá un número mayor o igual a cero, por ejemplo 1.500,50.
+        </p>
       </div>
 
-      <label for="from" class="block font-semibold">De</label>
-      <select id="from" class={field}>
-        {
-          CALCULATOR_CURRENCIES.map(({ code, name }) => (
-            <option value={code} selected={code === "USD"}>
-              {name}
-            </option>
-          ))
-        }
-      </select>
+      <div>
+        <label for="from" class={label}>De</label>
+        <select id="from" class={field}>
+          {
+            CALCULATOR_CURRENCIES.map(({ code, name }) => (
+              <option value={code} selected={code === "USD"}>
+                {name}
+              </option>
+            ))
+          }
+        </select>
+      </div>
 
-      <label for="to" class="block font-semibold">A</label>
-      <select id="to" class={field}>
-        {
-          CALCULATOR_CURRENCIES.map(({ code, name }) => (
-            <option value={code} selected={code === "EUR"}>
-              {name}
-            </option>
-          ))
-        }
-      </select>
+      <div class="flex justify-center">
+        <button
+          id="swap"
+          type="button"
+          class="flex cursor-pointer items-center gap-2 rounded-full border border-gray-300 px-4 py-1.5 text-sm font-medium hover:bg-gray-100 dark:border-gray-600 dark:hover:bg-gray-700"
+        >
+          <svg
+            xmlns="http://www.w3.org/2000/svg"
+            width="18"
+            height="18"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+            ><path d="m21 16-4 4-4-4"></path><path d="M17 20V4"></path><path d="m3 8 4-4 4 4"></path><path
+              d="M7 4v16"></path></svg
+          >
+          Invertir
+        </button>
+      </div>
 
-      <div class="pt-4 font-semibold">
-        <span id="result-label">Equivale a</span>
+      <div>
+        <label for="to" class={label}>A</label>
+        <select id="to" class={field}>
+          {
+            CALCULATOR_CURRENCIES.map(({ code, name }) => (
+              <option value={code} selected={code === "ARS"}>
+                {name}
+              </option>
+            ))
+          }
+        </select>
+      </div>
+
+      <div id="dollar-field">
+        <label for="dollar" class={label}>Tipo de dólar</label>
+        <select id="dollar" class={field}>
+          {DOLLAR_RATES.map(({ id, name }) => <option value={id}>{name}</option>)}
+        </select>
+      </div>
+
+      <div class="border-t border-gray-200 pt-5 dark:border-gray-700">
+        <span id="result-label" class="font-semibold">Equivale a</span>
         <output
           id="result"
-          for="amount from to"
+          for="amount from to dollar"
           aria-labelledby="result-label"
           aria-live="polite"
-          class="block text-4xl font-bold"
-        ></output>
+          class="block min-h-10 text-3xl font-bold tabular-nums wrap-anywhere sm:min-h-11 sm:text-4xl data-long:text-2xl sm:data-long:text-3xl"
+          >Cargando cotizaciones...</output
+        >
+        <p id="rate-used" class:list={["mt-2 min-h-5", note]}></p>
       </div>
+
+      <p class={note}>
+        Al pasar una moneda a pesos se usa su precio de compra, y al pasar de pesos a otra moneda, su
+        precio de venta.
+      </p>
     </div>
 
     <div class="w-full">
@@ -60,12 +116,17 @@ const field =
         <thead>
           <tr class="border-b dark:border-gray-400 border-gray-800">
             <th scope="col" class="py-3 text-left font-semibold">Moneda</th>
-            <th scope="col" class="py-3 text-right font-semibold">Compra</th>
-            <th scope="col" class="py-3 text-right font-semibold">Venta</th>
+            <th scope="col" class="py-3 pl-3 text-right font-semibold">Compra</th>
+            <th scope="col" class="py-3 pl-3 text-right font-semibold">Venta</th>
           </tr>
         </thead>
         <tbody class="divide-y divide-gray-200 dark:divide-gray-700">
-          <RateRow title="Dólar Oficial" quote={quoteKey("dollar", "oficial")} />
+          {
+            // One row per dollar type; the calculator shows the chosen one.
+            DOLLAR_RATES.map(({ id, name }) => (
+              <RateRow title={name} quote={quoteKey("dollar", id)} dollar={id} hidden={id !== "oficial"} />
+            ))
+          }
           {
             CURRENCIES.map(({ id, name, decimals }) => (
               <RateRow title={name} quote={quoteKey("currency", id)} decimals={decimals} />

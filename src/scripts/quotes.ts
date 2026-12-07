@@ -1,5 +1,5 @@
-import { formatPrice } from "../lib/format";
-import type { Rates } from "../lib/rates";
+import { formatDateTime, formatPrice } from "../lib/format";
+import { latestUpdate, type Rates } from "../lib/rates";
 
 /**
  * Fills every element that has a data-quote attribute. Called after each
@@ -9,13 +9,24 @@ export function renderQuotes(rates: Rates) {
   for (const element of document.querySelectorAll<HTMLElement>("[data-quote]")) {
     const [source, id = ""] = (element.dataset.quote ?? "").split(":");
     const quote = (source === "dollar" ? rates.dollars : rates.currencies).get(id);
+
+    if (element.dataset.field === "updated") {
+      element.textContent = quote?.updatedAt
+        ? `Actualizado: ${formatDateTime(quote.updatedAt)}`
+        : "";
+      continue;
+    }
+
     const value = element.dataset.field === "buy" ? quote?.buy : quote?.sell;
     element.toggleAttribute("data-missing", value == null);
     element.textContent = value == null ? "Sin datos" : formatPrice(value);
   }
 
+  // The time DolarAPI last updated a quote, not the time of this request:
+  // on weekends and holidays the quotes stay at the last business day.
   const lastUpdate = document.getElementById("last-update");
-  if (lastUpdate) lastUpdate.textContent = new Date().toLocaleString();
+  const latest = latestUpdate(rates);
+  if (lastUpdate) lastUpdate.textContent = latest ? formatDateTime(latest) : "sin datos";
 }
 
 /** Shows or hides the banner above the tabs. */

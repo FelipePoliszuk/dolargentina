@@ -50,6 +50,17 @@ export function parseQuotes(data: unknown, key: "casa" | "moneda"): QuoteMap {
   return quotes;
 }
 
+/** Most recent `fechaActualizacion` among all quotes, or null. */
+export function latestUpdate(rates: Rates): Date | null {
+  let latest: Date | null = null;
+  for (const map of [rates.dollars, rates.currencies]) {
+    for (const { updatedAt } of map.values()) {
+      if (updatedAt && (!latest || updatedAt > latest)) latest = updatedAt;
+    }
+  }
+  return latest;
+}
+
 /** Requests that take longer than this are aborted. */
 export const TIMEOUT_MS = 10_000;
 

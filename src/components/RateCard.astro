@@ -35,4 +35,7 @@ const { title, quote } = Astro.props;
       </div>
     </div>
   </div>
+  <p class="min-h-5 px-4 pb-4 text-sm text-gray-600 dark:text-gray-300" data-quote={quote} data-field="updated">
+    <ValueSkeleton class="w-40" />
+  </p>
 </div>

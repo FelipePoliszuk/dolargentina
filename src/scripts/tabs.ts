@@ -1,21 +1,37 @@
-const ACTIVE = ["bg-gray-100", "dark:bg-gray-600"];
-const INACTIVE = ["bg-white", "dark:bg-gray-800"];
-
-/** Shows the panel of the clicked tab button and hides the others. */
+/**
+ * Tabs that follow the WAI-ARIA tabs pattern. A click selects a tab, and
+ * the arrow keys, Home and End move between tabs and select them. Only
+ * the selected tab is in the Tab order, so Tab goes on to its panel.
+ */
 export function setupTabs() {
-  const buttons = [...document.querySelectorAll<HTMLButtonElement>("[data-tab]")];
+  const tabs = [...document.querySelectorAll<HTMLButtonElement>('[role="tab"]')];
 
   const select = (selected: HTMLButtonElement) => {
-    for (const button of buttons) {
-      const active = button === selected;
-      button.classList.remove(...(active ? INACTIVE : ACTIVE));
-      button.classList.add(...(active ? ACTIVE : INACTIVE));
-      const panel = document.getElementById(button.dataset.tab ?? "");
-      panel?.classList.toggle("hidden", !active);
+    for (const tab of tabs) {
+      const active = tab === selected;
+      tab.setAttribute("aria-selected", String(active));
+      tab.tabIndex = active ? 0 : -1;
+      const panel = document.getElementById(tab.getAttribute("aria-controls") ?? "");
+      if (panel) panel.hidden = !active;
     }
   };
 
-  for (const button of buttons) {
-    button.addEventListener("click", () => select(button));
-  }
+  tabs.forEach((tab, index) => {
+    tab.addEventListener("click", () => select(tab));
+
+    tab.addEventListener("keydown", (event) => {
+      const targets: Record<string, number> = {
+        ArrowLeft: index - 1,
+        ArrowRight: index + 1,
+        Home: 0,
+        End: tabs.length - 1,
+      };
+      if (!Object.hasOwn(targets, event.key)) return;
+      event.preventDefault();
+      const next = tabs.at(targets[event.key] % tabs.length);
+      if (!next) return;
+      select(next);
+      next.focus();
+    });
+  });
 }

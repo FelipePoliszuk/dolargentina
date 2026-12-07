@@ -16,27 +16,27 @@ const { title, quote, decimals = 2 } = Astro.props;
   <div class="bg-white dark:bg-gray-600 shadow-xs p-4 rounded-t-xl">
     <h2 class="text-xl font-bold">{title}</h2>
   </div>
-  <div class="mt-4 grid grid-cols-2 gap-4 p-4">
+  <dl class="mt-4 grid grid-cols-2 gap-4 p-4">
     <div class="@container rounded-md dark:bg-gray-600 bg-white md:py-4 md:px-4 lg:py-3 lg:px-2 px-2 py-2 shadow-xs">
-      <div class="flex items-center gap-1 font-medium text-gray-500">
+      <dt class="flex items-center gap-1 font-medium text-gray-500">
         <img class="w-5" src="/arrow-up.svg" alt="" />
         <span class="dark:text-gray-300">Compra</span>
-      </div>
-      <div class="mt-2 text-lg @min-[7rem]:text-xl @min-[8.75rem]:text-2xl font-bold whitespace-nowrap tabular-nums data-missing:text-base data-missing:font-medium data-missing:text-gray-500 dark:data-missing:text-gray-300" data-quote={quote} data-field="buy" data-decimals={decimals}>
+      </dt>
+      <dd class="mt-2 text-lg @min-[7rem]:text-xl @min-[8.75rem]:text-2xl font-bold whitespace-nowrap tabular-nums data-missing:text-base data-missing:font-medium data-missing:text-gray-500 dark:data-missing:text-gray-300" data-quote={quote} data-field="buy" data-decimals={decimals}>
         <ValueSkeleton />
-      </div>
+      </dd>
     </div>
 
     <div class="@container rounded-md dark:bg-gray-600 bg-white md:py-4 md:px-4 lg:py-3 lg:px-2 px-2 py-2 shadow-xs">
-      <div class="flex items-center gap-1 font-medium text-gray-500">
+      <dt class="flex items-center gap-1 font-medium text-gray-500">
         <img class="w-5" src="/arrow-down.svg" alt="" />
         <span class="dark:text-gray-300">Venta</span>
-      </div>
-      <div class="mt-2 text-lg @min-[7rem]:text-xl @min-[8.75rem]:text-2xl font-bold whitespace-nowrap tabular-nums data-missing:text-base data-missing:font-medium data-missing:text-gray-500 dark:data-missing:text-gray-300" data-quote={quote} data-field="sell" data-decimals={decimals}>
+      </dt>
+      <dd class="mt-2 text-lg @min-[7rem]:text-xl @min-[8.75rem]:text-2xl font-bold whitespace-nowrap tabular-nums data-missing:text-base data-missing:font-medium data-missing:text-gray-500 dark:data-missing:text-gray-300" data-quote={quote} data-field="sell" data-decimals={decimals}>
         <ValueSkeleton />
-      </div>
+      </dd>
     </div>
-  </div>
+  </dl>
   <p class="min-h-5 px-4 pb-4 text-sm text-gray-600 dark:text-gray-300" data-quote={quote} data-field="updated">
     <ValueSkeleton class="w-40" />
   </p>

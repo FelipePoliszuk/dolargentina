@@ -13,7 +13,7 @@ const { title, quote, decimals = 2 } = Astro.props;
 ---
 
 <tr class="hover:bg-gray-50 dark:hover:bg-gray-700">
-  <td class="py-3 text-left">{title}</td>
+  <th scope="row" class="py-3 text-left font-normal">{title}</th>
   <td class="py-3 text-right whitespace-nowrap tabular-nums data-missing:text-gray-500 dark:data-missing:text-gray-300" data-quote={quote} data-field="buy" data-decimals={decimals}>
     <ValueSkeleton class="w-16" />
   </td>

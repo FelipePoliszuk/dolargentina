@@ -9,9 +9,9 @@ const field =
 <div class="lg:px-10 px-4 py-8 rounded-2xl dark:bg-gray-800 bg-white">
   <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
     <div class="py-3 px-5 space-y-6">
-      <label class="block font-semibold">Cantidad:</label>
+      <label for="amount" class="block font-semibold">Cantidad</label>
       <div class="relative">
-        <span class="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 font-semibold">$</span>
+        <span class="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 font-semibold" aria-hidden="true">$</span>
         <input
           id="amount"
           type="number"
@@ -20,7 +20,7 @@ const field =
         />
       </div>
 
-      <label class="block font-semibold">De:</label>
+      <label for="from" class="block font-semibold">De</label>
       <select id="from" class={field}>
         {
           CALCULATOR_CURRENCIES.map(({ code, name }) => (
@@ -31,7 +31,7 @@ const field =
         }
       </select>
 
-      <label class="block font-semibold">A:</label>
+      <label for="to" class="block font-semibold">A</label>
       <select id="to" class={field}>
         {
           CALCULATOR_CURRENCIES.map(({ code, name }) => (
@@ -43,20 +43,25 @@ const field =
       </select>
 
       <div class="pt-4 font-semibold">
-        <span>Equivale a:</span>
-        <div class="flex items-center justify-between">
-          <span id="result" class="text-4xl font-bold"></span>
-        </div>
+        <span id="result-label">Equivale a</span>
+        <output
+          id="result"
+          for="amount from to"
+          aria-labelledby="result-label"
+          aria-live="polite"
+          class="block text-4xl font-bold"
+        ></output>
       </div>
     </div>
 
     <div class="w-full">
       <table class="w-full text-sm sm:text-base">
+        <caption class="sr-only">Cotizaciones en pesos argentinos</caption>
         <thead>
           <tr class="border-b dark:border-gray-400 border-gray-800">
-            <th class="py-3 text-left font-semibold">Cotizaciones</th>
-            <th class="py-3 text-right font-semibold">Compra</th>
-            <th class="py-3 text-right font-semibold">Venta</th>
+            <th scope="col" class="py-3 text-left font-semibold">Moneda</th>
+            <th scope="col" class="py-3 text-right font-semibold">Compra</th>
+            <th scope="col" class="py-3 text-right font-semibold">Venta</th>
           </tr>
         </thead>
         <tbody class="divide-y divide-gray-200 dark:divide-gray-700">

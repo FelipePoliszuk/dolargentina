@@ -12,28 +12,28 @@ export const DOLLAR_RATES = [
   { id: "contadoconliqui", name: "Dólar CCL" },
 ] as const;
 
-/** Other currencies, keyed by the `moneda` field of /v1/cotizaciones. */
+/**
+ * Other currencies, keyed by the `moneda` field of /v1/cotizaciones.
+ * `decimals` is used to show their price in pesos: a Chilean peso is
+ * worth about 1.57 pesos, so two decimals would hide most of the change.
+ */
 export const CURRENCIES = [
-  { id: "EUR", name: "Euro" },
-  { id: "BRL", name: "Real Brasileño" },
-  { id: "UYU", name: "Peso Uruguayo" },
-  { id: "CLP", name: "Peso Chileno" },
+  { id: "EUR", name: "Euro", decimals: 2 },
+  { id: "BRL", name: "Real Brasileño", decimals: 2 },
+  { id: "UYU", name: "Peso Uruguayo", decimals: 2 },
+  { id: "CLP", name: "Peso Chileno", decimals: 4 },
 ] as const;
 
 export type CurrencyCode = "ARS" | "USD" | (typeof CURRENCIES)[number]["id"];
 
 /** Currencies offered by the calculator. USD uses the official rate. */
-export const CALCULATOR_CURRENCIES: readonly {
-  code: CurrencyCode;
-  name: string;
-  symbol: string;
-}[] = [
-  { code: "USD", name: "Dólar Oficial", symbol: "$" },
-  { code: "EUR", name: "Euro", symbol: "€" },
-  { code: "BRL", name: "Real Brasileño", symbol: "R$" },
-  { code: "UYU", name: "Peso Uruguayo", symbol: "$U" },
-  { code: "CLP", name: "Peso Chileno", symbol: "CLP$" },
-  { code: "ARS", name: "Peso Argentino", symbol: "$" },
+export const CALCULATOR_CURRENCIES: readonly { code: CurrencyCode; name: string }[] = [
+  { code: "USD", name: "Dólar Oficial" },
+  { code: "EUR", name: "Euro" },
+  { code: "BRL", name: "Real Brasileño" },
+  { code: "UYU", name: "Peso Uruguayo" },
+  { code: "CLP", name: "Peso Chileno" },
+  { code: "ARS", name: "Peso Argentino" },
 ];
 
 /** Value for the `data-quote` attribute that links an element to a quote. */

@@ -1,4 +1,4 @@
-import { formatDateTime, formatPrice } from "../lib/format";
+import { formatDateTime, formatPesos } from "../lib/format";
 import { latestUpdate, type Rates } from "../lib/rates";
 
 /**
@@ -19,7 +19,8 @@ export function renderQuotes(rates: Rates) {
 
     const value = element.dataset.field === "buy" ? quote?.buy : quote?.sell;
     element.toggleAttribute("data-missing", value == null);
-    element.textContent = value == null ? "Sin datos" : formatPrice(value);
+    element.textContent =
+      value == null ? "Sin datos" : formatPesos(value, Number(element.dataset.decimals ?? 2));
   }
 
   // The time DolarAPI last updated a quote, not the time of this request:

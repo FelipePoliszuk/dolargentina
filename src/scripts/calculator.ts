@@ -1,5 +1,6 @@
-import { CALCULATOR_CURRENCIES, type CurrencyCode } from "../data/rates";
+import type { CurrencyCode } from "../data/rates";
 import { convert, sellRates } from "../lib/convert";
+import { formatAmount } from "../lib/format";
 import type { Rates } from "../lib/rates";
 
 /** Wires the calculator form. Call update() whenever new rates arrive. */
@@ -16,17 +17,15 @@ export function setupCalculator() {
       result.textContent = "Cargando datos...";
       return;
     }
-    const target = CALCULATOR_CURRENCIES.find(({ code }) => code === to.value);
+    const target = to.value as CurrencyCode;
     const value = convert(
       Number.parseFloat(amount.value) || 0,
       from.value as CurrencyCode,
-      to.value as CurrencyCode,
+      target,
       sellRates(rates),
     );
     result.textContent =
-      value === null || !target
-        ? "Conversión no disponible"
-        : `${target.symbol} ${value.toFixed(4)}`;
+      value === null ? "Conversión no disponible" : formatAmount(value, target);
   };
 
   amount?.addEventListener("input", render);

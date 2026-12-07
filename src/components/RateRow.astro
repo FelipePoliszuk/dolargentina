@@ -5,17 +5,19 @@ interface Props {
   title: string;
   /** Links the values to a quote, see quoteKey() in src/data/rates.ts. */
   quote: string;
+  /** Decimals for the price in pesos. */
+  decimals?: number;
 }
 
-const { title, quote } = Astro.props;
+const { title, quote, decimals = 2 } = Astro.props;
 ---
 
 <tr class="hover:bg-gray-50 dark:hover:bg-gray-700">
   <td class="py-3 text-left">{title}</td>
-  <td class="py-3 text-right data-missing:text-gray-500 dark:data-missing:text-gray-300" data-quote={quote} data-field="buy">
+  <td class="py-3 text-right whitespace-nowrap tabular-nums data-missing:text-gray-500 dark:data-missing:text-gray-300" data-quote={quote} data-field="buy" data-decimals={decimals}>
     <ValueSkeleton class="w-16" />
   </td>
-  <td class="py-3 text-right data-missing:text-gray-500 dark:data-missing:text-gray-300" data-quote={quote} data-field="sell">
+  <td class="py-3 text-right whitespace-nowrap tabular-nums data-missing:text-gray-500 dark:data-missing:text-gray-300" data-quote={quote} data-field="sell" data-decimals={decimals}>
     <ValueSkeleton class="w-16" />
   </td>
 </tr>

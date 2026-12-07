@@ -51,7 +51,7 @@ const field =
     </div>
 
     <div class="w-full">
-      <table class="w-full">
+      <table class="w-full text-sm sm:text-base">
         <thead>
           <tr class="border-b dark:border-gray-400 border-gray-800">
             <th class="py-3 text-left font-semibold">Cotizaciones</th>
@@ -62,8 +62,8 @@ const field =
         <tbody class="divide-y divide-gray-200 dark:divide-gray-700">
           <RateRow title="Dólar Oficial" quote={quoteKey("dollar", "oficial")} />
           {
-            CURRENCIES.map(({ id, name }) => (
-              <RateRow title={name} quote={quoteKey("currency", id)} />
+            CURRENCIES.map(({ id, name, decimals }) => (
+              <RateRow title={name} quote={quoteKey("currency", id)} decimals={decimals} />
             ))
           }
         </tbody>

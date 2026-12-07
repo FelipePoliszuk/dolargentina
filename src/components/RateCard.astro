@@ -5,9 +5,11 @@ interface Props {
   title: string;
   /** Links the values to a quote, see quoteKey() in src/data/rates.ts. */
   quote: string;
+  /** Decimals for the price in pesos. */
+  decimals?: number;
 }
 
-const { title, quote } = Astro.props;
+const { title, quote, decimals = 2 } = Astro.props;
 ---
 
 <div class="bg-gray-100 dark:bg-gray-800 rounded-xl shadow-sm transition-transform hover:scale-[1.04]">
@@ -15,22 +17,22 @@ const { title, quote } = Astro.props;
     <h2 class="text-xl font-bold">{title}</h2>
   </div>
   <div class="mt-4 grid grid-cols-2 gap-4 p-4">
-    <div class="rounded-md dark:bg-gray-600 bg-white md:py-4 md:px-4 lg:py-3 lg:px-2 px-2 py-2 shadow-xs">
+    <div class="@container rounded-md dark:bg-gray-600 bg-white md:py-4 md:px-4 lg:py-3 lg:px-2 px-2 py-2 shadow-xs">
       <div class="flex items-center gap-1 font-medium text-gray-500">
         <img class="w-5" src="/arrow-up.svg" alt="" />
         <span class="dark:text-gray-300">Compra</span>
       </div>
-      <div class="mt-2 lg:text-2xl text-xl font-bold data-missing:text-base data-missing:font-medium data-missing:text-gray-500 dark:data-missing:text-gray-300" data-quote={quote} data-field="buy">
+      <div class="mt-2 text-lg @min-[7rem]:text-xl @min-[8.75rem]:text-2xl font-bold whitespace-nowrap tabular-nums data-missing:text-base data-missing:font-medium data-missing:text-gray-500 dark:data-missing:text-gray-300" data-quote={quote} data-field="buy" data-decimals={decimals}>
         <ValueSkeleton />
       </div>
     </div>
 
-    <div class="rounded-md dark:bg-gray-600 bg-white md:py-4 md:px-4 lg:py-3 lg:px-2 px-2 py-2 shadow-xs">
+    <div class="@container rounded-md dark:bg-gray-600 bg-white md:py-4 md:px-4 lg:py-3 lg:px-2 px-2 py-2 shadow-xs">
       <div class="flex items-center gap-1 font-medium text-gray-500">
         <img class="w-5" src="/arrow-down.svg" alt="" />
         <span class="dark:text-gray-300">Venta</span>
       </div>
-      <div class="mt-2 lg:text-2xl text-xl font-bold data-missing:text-base data-missing:font-medium data-missing:text-gray-500 dark:data-missing:text-gray-300" data-quote={quote} data-field="sell">
+      <div class="mt-2 text-lg @min-[7rem]:text-xl @min-[8.75rem]:text-2xl font-bold whitespace-nowrap tabular-nums data-missing:text-base data-missing:font-medium data-missing:text-gray-500 dark:data-missing:text-gray-300" data-quote={quote} data-field="sell" data-decimals={decimals}>
         <ValueSkeleton />
       </div>
     </div>

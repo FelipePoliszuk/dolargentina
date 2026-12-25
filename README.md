@@ -2,11 +2,11 @@
 
 ![CI](https://github.com/FelipePoliszuk/dolargentina/actions/workflows/ci.yml/badge.svg)
 
-Cotizaciones del dólar en Argentina (oficial, blue, MEP, CCL, tarjeta, mayorista y cripto) y de otras monedas (euro, real, peso uruguayo, peso chileno, libra esterlina y zloty polaco). Tiene una calculadora para pasar de una moneda a otra, otra para pasar pesos de una fecha a los de hoy, y gráficos con el historial del dólar, la inflación de cada año y el riesgo país. Está publicada en https://dolargentina.vercel.app.
+Cotizaciones del dólar en Argentina (oficial, blue, MEP, CCL, tarjeta, mayorista y cripto) y de otras monedas (euro, real, peso uruguayo, peso chileno, libra esterlina y zloty polaco). Tiene tres calculadoras: una pasa de una moneda a otra, otra pasa pesos de una fecha a los de hoy, y la tercera compara cuánto habría rendido un plazo fijo o el dólar. También tiene gráficos con el historial del dólar, la inflación y el riesgo país, sombreados según quién gobernaba. Está publicada en https://dolargentina.vercel.app.
 
 ![Página principal de Dolargentina con las cotizaciones del dólar](docs/screenshot.png)
 
-Es un sitio estático hecho con Astro, TypeScript y Tailwind CSS. El navegador pide los datos a [DolarAPI](https://dolarapi.com), una API pública que no necesita clave, y los vuelve a pedir cada minuto mientras la pestaña está a la vista. La libra y el zloty, que DolarAPI no tiene, se calculan con el cambio del Banco Central Europeo que publica [Frankfurter](https://frankfurter.dev), también sin clave. El historial del dólar, la inflación y el riesgo país son de [ArgentinaDatos](https://argentinadatos.com).
+Es un sitio estático hecho con Astro, TypeScript y Tailwind CSS. El navegador pide los datos a [DolarAPI](https://dolarapi.com), una API pública que no necesita clave, y los vuelve a pedir cada minuto mientras la pestaña está a la vista. La libra y el zloty, que DolarAPI no tiene, se calculan con el cambio del Banco Central Europeo que publica [Frankfurter](https://frankfurter.dev), también sin clave. El historial del dólar, la tasa de los plazos fijos, la inflación y el riesgo país son de [ArgentinaDatos](https://argentinadatos.com).
 
 ## Cómo funciona
 
@@ -15,7 +15,7 @@ Es un sitio estático hecho con Astro, TypeScript y Tailwind CSS. El navegador p
 3. Las respuestas se validan y se convierten en cotizaciones. Si falla un pedido, lo que llegó de los otros se muestra igual. Si falla una actualización, quedan los últimos datos y aparece un aviso con un botón para reintentar.
 4. Los precios se muestran con el formato de Argentina ("$ 1.645,00") y con la hora en que DolarAPI actualizó cada cotización, en horario de Buenos Aires.
 
-## Calculadora
+## Calculadoras
 
 De monedas:
 
@@ -30,8 +30,17 @@ De inflación:
 
 - Pasa pesos de cualquier mes desde enero de 1992, cuando el peso reemplazó al austral, a pesos del último mes con inflación publicada. Una tabla muestra a cuánto equivalían año por año, o cada dos o cinco años si el período es largo.
 - Encadena la inflación de cada mes, que se publica con un solo decimal, así que el resultado es aproximado.
+- Si la cantidad era un sueldo, se puede escribir cuánto se gana ahora y dice si le ganó a los precios. Un sueldo de $ 500.000 de diciembre de 2023 tendría que ser de $ 1.835.620 en noviembre de 2026.
 
-Las dos guardan la cuenta en la dirección de la página, por ejemplo [100 euros en pesos](https://dolargentina.vercel.app/#calculadora?monto=100&de=EUR&a=ARS) o [$ 1.000 de enero de 2020](https://dolargentina.vercel.app/#calculadora?monto=1000&desde=2020-01), y tienen un botón para copiar el enlace.
+¿Qué convenía?:
+
+![Comparador: $ 100.000 de enero de 2020 serían $ 2.340.250 en un plazo fijo, y harían falta $ 4.546.921 para comprar lo mismo](docs/comparador.png)
+
+- Sigue un monto desde cualquier mes a partir de enero de 2011 hasta hoy, en un plazo fijo, en dólar blue y en dólar MEP, y lo compara con lo que hace falta para empatarle a la inflación. Un gráfico muestra cómo fue cada día.
+- El plazo fijo es a 30 días, a la tasa promedio de los bancos, y se renueva con los intereses. Los dólares se compran el 15 del mes elegido al precio de venta y se venden hoy al de compra.
+- Los días que pasaron desde el último mes con inflación publicada se estiman con la de ese mes, y en el gráfico esa parte de la línea es punteada.
+
+Las tres guardan la cuenta en la dirección de la página, por ejemplo [100 euros en pesos](https://dolargentina.vercel.app/#calculadora?monto=100&de=EUR&a=ARS), [$ 1.000 de enero de 2020](https://dolargentina.vercel.app/#calculadora?monto=1000&desde=2020-01) o [$ 100.000 invertidos en enero de 2020](https://dolargentina.vercel.app/#calculadora?monto=100000&invertido=2020-01), y tienen un botón para copiar el enlace.
 
 ## Gráficos
 
@@ -39,9 +48,11 @@ Las dos guardan la cuenta en la dirección de la página, por ejemplo [100 euros
 
 - Historial del dólar: el precio de venta de cada día de ocho tipos de dólar. El oficial, el blue y el mayorista empiezan en 2011, y los demás, cuando aparecen en la fuente. Cada uno se puede sacar del gráfico y volver a poner.
 - Dólar ajustado por inflación: una opción del historial que pasa los precios viejos a pesos de hoy. El blue del 23 de octubre de 2020, que estaba a $ 195, equivale a unos $ 6.975 de noviembre de 2026.
-- Inflación: cuánto subieron los precios en cada año desde 1944. El año en curso muestra los últimos 12 meses publicados.
+- Inflación mes a mes: cuánto subieron los precios en cada uno de los últimos 1, 2, 5 o 10 años.
+- Inflación año por año: lo mismo para cada año desde 1944. El año en curso muestra los últimos 12 meses publicados.
 - Riesgo país: el índice de J.P. Morgan desde 1999. Cada 100 puntos son un punto porcentual más de interés por año que los bonos de Estados Unidos.
-- Los tres gráficos tienen períodos para elegir, una escala logarítmica para comparar épocas con valores muy distintos y una tabla con los mismos datos. Se recorren con el mouse, con el dedo o con las flechas del teclado.
+- Presidentes: el fondo de cada gráfico cambia de color según quién gobernaba, con los nombres arriba y en una lista. Se puede sacar.
+- Todos tienen períodos para elegir y una tabla con los mismos datos, y se recorren con el mouse, con el dedo o con las flechas del teclado. Los que comparan épocas con valores muy distintos tienen una escala logarítmica.
 - Están dibujados en SVG, sin librería de gráficos. Los cálculos (escalas, marcas de los ejes y líneas) están en `src/lib/chart.ts`, con sus tests.
 - Los datos, unos 240 KB, se piden recién al abrir la pestaña. El navegador guarda una copia y la usa hasta que haya un día o un mes nuevo, porque [ArgentinaDatos pide](https://argentinadatos.com/docs/uso) no repetir el mismo pedido más que cada unas horas.
 
@@ -60,29 +71,43 @@ npm run dev       # http://localhost:4321
 
 ```bash
 npm run dev       # servidor local que se recarga con cada cambio
-npm test          # tests con Vitest
+npm test          # tests de las cuentas con Vitest
+npm run test:e2e  # tests de la página en Chromium, Firefox y WebKit con Playwright
 npm run check     # chequeo de tipos con astro check
 npm run build     # chequeo de tipos y build en dist/
 npm run preview   # servir dist/ para revisar el build
 ```
 
+Los tests de la página necesitan los navegadores de Playwright, que se bajan una sola vez con `npx playwright install`. Para usar uno solo: `npm run test:e2e -- --project chromium`.
+
+## Tests
+
+- Los de `src/lib` prueban las cuentas y la lectura de los datos, sin navegador.
+- Los de `e2e/` abren el sitio compilado en Chromium, Firefox y WebKit, el motor de Safari, y lo usan como una persona: escriben montos, eligen fechas, recorren los gráficos con el teclado y el mouse, recargan y reintentan cuando falla una fuente.
+- Usan respuestas inventadas y un reloj fijo, así que no dependen de las fuentes ni del día. Si la página tiene un error o hace un pedido que no se espera, el test falla.
+
 ## Estructura
 
 ```
+e2e/                   tests de la página con Playwright y las respuestas que usan
 public/                favicon, ícono para iOS e imagen de vista previa para redes
 src/
-  components/          Header, Main (pestañas), RateCard, Footer, las dos calculadoras
-                       (CurrencyCalculator e InflationCalculator), los tres gráficos
-                       (DollarChart, InflationChart y RiskChart) y las piezas que
-                       comparten, como ChartCard, Segmented y CopyLink
+  components/          Header, Main (pestañas), RateCard, Footer, las tres calculadoras
+                       (CurrencyCalculator, InflationCalculator e
+                       InvestmentCalculator), los cuatro gráficos (DollarChart,
+                       MonthlyInflationChart, InflationChart y RiskChart) y las
+                       piezas que comparten, como ChartPlot, Segmented y CopyLink
   data/rates.ts        lista única de dólares y monedas: de ahí salen las tarjetas,
                        la calculadora, su tabla y las líneas del gráfico
   data/ranges.ts       períodos de los gráficos con un valor por día
+  data/terms.ts        quién gobernó desde 1943, con el color de cada uno
+  data/investments.ts  lo que se compara en "¿Qué convenía?"
   layouts/Layout.astro head con las etiquetas para buscadores y redes, y el script
                        que aplica el tema antes de pintar
   lib/                 lógica sin DOM y sus tests: pedidos a DolarAPI, Frankfurter y
-                       ArgentinaDatos, conversión, ajuste por inflación, enlaces de
-                       la calculadora, formato y geometría de los gráficos
+                       ArgentinaDatos, conversión, ajuste por inflación, inversiones,
+                       enlaces de las calculadoras, formato y geometría de los
+                       gráficos
   pages/               página principal y 404
   scripts/             código del navegador: actualización, pestañas, calculadoras y
                        gráficos
@@ -90,7 +115,7 @@ src/
 
 ## Publicación
 
-Vercel publica `dist/` como sitio estático en cada push a `master`. GitHub Actions corre los tests, el chequeo de tipos y el build en cada push a `master` y en cada pull request.
+Vercel publica `dist/` como sitio estático en cada push a `master`. GitHub Actions corre los tests, el chequeo de tipos y el build en cada push a `master` y en cada pull request, y prueba la página en los tres navegadores.
 
 ## Notas
 
@@ -101,6 +126,8 @@ Vercel publica `dist/` como sitio estático en cada push a `master`. GitHub Acti
 - La inflación es la serie del Banco Central, con datos del INDEC. El INDEC [pide tomar con reservas](https://www.indec.gob.ar/uploads/informesdeprensa/EPH_cont_4trim16.pdf) las series que publicó entre 2007 y 2015. Si la inflación de esos años fue mayor, los precios ajustados de antes de 2016 tendrían que ser más altos.
 - Para ajustar un precio se lo multiplica por lo que subieron los precios desde ese día hasta el último mes con inflación publicada. La inflación compara el promedio de un mes con el del anterior, así que el nivel de cada mes se ubica en su mitad y entre uno y otro sube a ritmo parejo. Con un solo nivel para todo el mes, el gráfico tendría un salto cada día 1.
 - El riesgo país tiene dos caídas que no son del mercado: el 13 de junio de 2005, de 6.606 a 794 puntos, y el 10 de septiembre de 2020, de 2.120 a 1.101. En esas fechas el índice dejó de medir los bonos viejos y pasó a medir los del canje de deuda.
+- El comparador llega hasta 2011 porque ahí empieza el historial del dólar. En esos años el blue figura redondeado a pesos enteros, así que su resultado puede variar: con un precio de $ 4, hasta un 13%. La página lo avisa.
+- El color de cada gobierno sirve para distinguirlo de los vecinos. Los de facto comparten el gris y el nombre "Dictadura", y los gobiernos que duraron días van juntos.
 - La pestaña elegida y la cuenta de la calculadora quedan en la URL (`#monedas`, `#calculadora?monto=100&de=EUR&a=ARS`, `#graficos`), así que se puede compartir un link a cualquiera.
 - La tipografía Onest se sirve desde el propio sitio con `@fontsource-variable/onest`, sin pedidos a Google Fonts.
 - Las etiquetas Open Graph usan la URL de producción, que está en `site` dentro de `astro.config.mjs`. Si cambia el dominio, hay que actualizarla ahí.

@@ -1,0 +1,110 @@
+---
+// Frame of a chart: title, range selector, scale, plot and table. Its script
+// (src/scripts/chart-card.ts) finds each part by its data attribute.
+interface Props {
+  id: string;
+  title: string;
+  /** Options of the range selector. Phones show `short` when there is one. */
+  ranges: { value: string; label: string; short?: string }[];
+  /** The option chosen at first. */
+  range: string;
+  /** What the reader moves along the chart: "Fecha" or "Año". */
+  cursor: string;
+  /** What the logarithmic scale changes, shown while it is on. */
+  logNote: string;
+  /** Shown with the whole range and the usual scale, to suggest the other one. */
+  allNote: string;
+}
+
+const { id, title, ranges, range, cursor, logNote, allNote } = Astro.props;
+const note = "text-sm text-pretty text-gray-600 dark:text-gray-300";
+const overlay = "absolute inset-0 flex flex-col items-center justify-center gap-3 text-center";
+---
+
+<section id={id} aria-labelledby={`${id}-title`} class="rounded-xl bg-white p-4 shadow-sm sm:p-6 dark:bg-gray-800">
+  <h2 id={`${id}-title`} class="text-xl font-bold">{title}</h2>
+  <p class="mt-1 text-pretty text-gray-600 dark:text-gray-300"><slot name="intro" /></p>
+
+  <div class="mt-4 flex flex-wrap items-center gap-x-6 gap-y-3">
+    <fieldset class="flex gap-1 rounded-xl bg-gray-100 p-1 dark:bg-gray-700">
+      <legend class="sr-only">Período</legend>
+      {
+        ranges.map(({ value, label, short }) => (
+          <label class="relative cursor-pointer rounded-lg px-2.5 py-1.5 text-sm font-medium transition-colors not-has-checked:hover:bg-gray-200 has-checked:bg-gray-900 has-checked:text-white has-focus-visible:outline-2 has-focus-visible:outline-offset-2 sm:px-3 dark:not-has-checked:hover:bg-gray-600 dark:has-checked:bg-gray-100 dark:has-checked:text-gray-900">
+            <input
+              type="radio"
+              name={`${id}-range`}
+              value={value}
+              checked={value === range}
+              class="sr-only"
+              data-range
+            />
+            {short && (
+              <span class="sm:hidden" aria-hidden="true">
+                {short}
+              </span>
+            )}
+            <span class:list={[short && "max-sm:sr-only"]}>{label}</span>
+          </label>
+        ))
+      }
+    </fieldset>
+    <label class="flex cursor-pointer items-center gap-2 text-sm font-medium">
+      <input type="checkbox" class="size-4 cursor-pointer accent-gray-900 dark:accent-gray-100" data-log />
+      Escala logarítmica
+    </label>
+  </div>
+
+  <div class="mt-5"><slot name="values" /></div>
+
+  <div class="relative mt-4 h-64 sm:h-96" data-plot>
+    <svg class="absolute inset-0 size-full overflow-visible" aria-hidden="true" data-canvas></svg>
+    <div
+      role="slider"
+      tabindex="0"
+      aria-label={cursor}
+      aria-valuemin="0"
+      aria-valuemax="0"
+      aria-valuenow="0"
+      class="absolute inset-0 touch-pan-y rounded-lg"
+      hidden
+    >
+    </div>
+    <div
+      class="absolute inset-0 rounded-lg bg-gray-100 motion-safe:animate-pulse dark:bg-gray-700"
+      aria-hidden="true"
+      data-skeleton
+    >
+    </div>
+    <p class:list={[overlay, note]} hidden data-empty>
+      No hay datos para mostrar. Elegí otro dólar o un período más largo.
+    </p>
+    <div role="alert" class={overlay} hidden data-error>
+      <p class="max-w-md text-pretty">No se pudieron cargar los datos. Revisá tu conexión y probá de nuevo.</p>
+      <button
+        type="button"
+        class="cursor-pointer rounded-full border border-gray-300 px-4 py-1.5 text-sm font-medium hover:bg-gray-100 dark:border-gray-600 dark:hover:bg-gray-700"
+        data-retry
+      >
+        Reintentar
+      </button>
+    </div>
+  </div>
+
+  <p class:list={["mt-3", note]} hidden data-log-note>{logNote}</p>
+  <p class:list={["mt-3", note]} hidden data-all-note>{allNote}</p>
+
+  <details class="mt-4">
+    <summary class="w-fit cursor-pointer text-sm font-medium">Ver los datos en una tabla</summary>
+    <div class="mt-3 max-h-96 overflow-auto" role="region" aria-label={`Datos: ${title}`} tabindex="0">
+      <table
+        class="w-full text-right text-sm whitespace-nowrap [&_td]:py-2 [&_td]:pl-4 [&_th]:py-2 [&_th]:font-semibold [&_th:first-child]:text-left [&_th:not(:first-child)]:pl-4"
+      >
+        <thead class="sticky top-0 bg-white dark:bg-gray-800"></thead>
+        <tbody class="divide-y divide-gray-200 dark:divide-gray-700"></tbody>
+      </table>
+    </div>
+  </details>
+
+  <p class:list={["mt-4", note]}><slot name="source" /></p>
+</section>

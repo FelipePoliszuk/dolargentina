@@ -32,6 +32,23 @@ export const CURRENCIES = [
  */
 export const ECB_CURRENCIES = [{ id: "PLN", name: "Zloty polaco", decimals: 2 }] as const;
 
+/**
+ * Dollar types with a price for each day in ArgentinaDatos, keyed by its
+ * `casa` field, for the history chart. The line color of each one is
+ * --dollar-<id> in src/styles/global.css. The names are short to fit in
+ * the legend, and the last one is only here: its prices end in 2023.
+ */
+export const DOLLAR_HISTORY = [
+  { id: "oficial", name: "Oficial" },
+  { id: "blue", name: "Blue" },
+  { id: "bolsa", name: "MEP" },
+  { id: "contadoconliqui", name: "CCL" },
+  { id: "tarjeta", name: "Tarjeta" },
+  { id: "mayorista", name: "Mayorista" },
+  { id: "cripto", name: "Cripto" },
+  { id: "solidario", name: "Solidario" },
+] as const;
+
 export type DollarType = (typeof DOLLAR_RATES)[number]["id"];
 export type EcbCurrency = (typeof ECB_CURRENCIES)[number]["id"];
 export type CurrencyCode = "ARS" | "USD" | (typeof CURRENCIES)[number]["id"] | EcbCurrency;

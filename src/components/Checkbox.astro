@@ -1,0 +1,8 @@
+---
+// Checkbox with its label. The attributes, such as data-log, go to the input.
+---
+
+<label class="flex cursor-pointer items-center gap-2 text-sm font-medium aria-busy:animate-pulse">
+  <input type="checkbox" class="size-4 cursor-pointer accent-gray-900 dark:accent-gray-100" {...Astro.props} />
+  <slot />
+</label>

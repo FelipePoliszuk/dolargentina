@@ -1,4 +1,6 @@
 ---
+import Checkbox from "./Checkbox.astro";
+
 // Frame of a chart: title, range selector, scale, plot and table. Its script
 // (src/scripts/chart-card.ts) finds each part by its data attribute.
 interface Props {
@@ -49,10 +51,8 @@ const overlay = "absolute inset-0 flex flex-col items-center justify-center gap-
         ))
       }
     </fieldset>
-    <label class="flex cursor-pointer items-center gap-2 text-sm font-medium">
-      <input type="checkbox" class="size-4 cursor-pointer accent-gray-900 dark:accent-gray-100" data-log />
-      Escala logarítmica
-    </label>
+    <Checkbox data-log>Escala logarítmica</Checkbox>
+    <slot name="options" />
   </div>
 
   <div class="mt-5"><slot name="values" /></div>
@@ -93,6 +93,7 @@ const overlay = "absolute inset-0 flex flex-col items-center justify-center gap-
 
   <p class:list={["mt-3", note]} hidden data-log-note>{logNote}</p>
   <p class:list={["mt-3", note]} hidden data-all-note>{allNote}</p>
+  <slot name="notes" />
 
   <details class="mt-4">
     <summary class="w-fit cursor-pointer text-sm font-medium">Ver los datos en una tabla</summary>

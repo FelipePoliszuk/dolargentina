@@ -2,12 +2,17 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   DOLLAR_HISTORY_URL,
   INFLATION_URL,
+  MONTHLY_INFLATION_URL,
   fetchDollarHistory,
   fetchInflation,
+  fetchPriceIndex,
   lastDay,
   parseDollarHistory,
   parseInflation,
+  parsePriceIndex,
 } from "./history";
+import { monthOf } from "./chart";
+import { lastMonth } from "./price-index";
 
 const price = (casa: string, fecha: string, venta: unknown) => ({ casa, compra: 1, venta, fecha });
 
@@ -81,6 +86,38 @@ describe("parseInflation", () => {
   });
 });
 
+describe("parsePriceIndex", () => {
+  const inflation = (fecha: string, valor: unknown) => ({ fecha, valor });
+
+  it("chains the inflation of each month, in any order", () => {
+    const index = parsePriceIndex([
+      inflation("2026-11-30", 10),
+      inflation("2026-09-30", 25),
+      inflation("2026-10-31", 50),
+    ]);
+    expect(index.first).toBe(monthOf(Date.UTC(2026, 8)));
+    expect(index.levels).toEqual([1, 1.5, 1.5 * 1.1]);
+  });
+
+  it("starts after a missing month", () => {
+    const index = parsePriceIndex([
+      inflation("2026-06-30", 80),
+      inflation("2026-07-31", null),
+      inflation("2026-08-31", 90),
+      inflation("2026-09-30", 100),
+    ]);
+    expect(index.first).toBe(monthOf(Date.UTC(2026, 7)));
+    expect(index.levels).toEqual([1, 2]);
+  });
+
+  it.each([null, {}, [], [{ fecha: "2026-11-30", valor: "1.5" }], [{ fecha: "2026-11-30", valor: -100 }]])(
+    "rejects %j",
+    (data) => {
+      expect(() => parsePriceIndex(data)).toThrow("ArgentinaDatos");
+    },
+  );
+});
+
 describe("lastDay", () => {
   it("is the most recent day of any dollar type", () => {
     const history = parseDollarHistory([
@@ -140,6 +177,16 @@ describe("fetching the series", () => {
     const { fetchFn, requests } = server(blue("2026-12-23"));
     await fetchDollarHistory({ fetchFn, retry: true });
     expect(requests.map(({ cache }) => cache)).toEqual(["reload"]);
+  });
+
+  it("asks for the monthly inflation again only when another month may be out", async () => {
+    const current = server(inflation("2026-11-30"));
+    await fetchPriceIndex({ fetchFn: current.fetchFn });
+    expect(current.requests).toEqual([{ url: MONTHLY_INFLATION_URL, cache: "force-cache" }]);
+
+    const old = server(inflation("2026-10-31"), inflation("2026-11-30"));
+    expect(lastMonth(await fetchPriceIndex({ fetchFn: old.fetchFn }))).toBe(monthOf(Date.UTC(2026, 10)));
+    expect(old.requests.map(({ cache }) => cache)).toEqual(["force-cache", "default"]);
   });
 
   it("asks for the inflation again only when another month may be out", async () => {

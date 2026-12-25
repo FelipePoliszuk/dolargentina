@@ -82,6 +82,8 @@ export const formatNumericDay = dayFormatter({ day: "2-digit", month: "2-digit",
 export const formatDayMonth = dayFormatter({ day: "numeric", month: "short" });
 /** "dic 2026" */
 export const formatMonthYear = dayFormatter({ month: "short", year: "numeric" });
+/** "diciembre de 2026" */
+export const formatLongMonthYear = dayFormatter({ month: "long", year: "numeric" });
 /** "dic" */
 export const formatMonth = dayFormatter({ month: "short" });
 /** "diciembre" */

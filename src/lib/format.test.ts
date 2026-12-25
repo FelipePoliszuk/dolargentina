@@ -8,6 +8,7 @@ import {
   formatDayMonth,
   formatLongDay,
   formatLongMonth,
+  formatLongMonthYear,
   formatMonth,
   formatMonthYear,
   formatNumber,
@@ -94,6 +95,7 @@ describe("the dates of the charts", () => {
     expect(formatNumericDay(time)).toBe("23/12/2026");
     expect(formatDayMonth(time)).toBe("23 dic");
     expect(formatMonthYear(time)).toBe("dic 2026");
+    expect(formatLongMonthYear(time)).toBe("diciembre de 2026");
     expect(formatMonth(time)).toBe("dic");
     expect(formatLongMonth(time)).toBe("diciembre");
   });

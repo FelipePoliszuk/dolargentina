@@ -1,0 +1,77 @@
+import { describe, expect, it } from "vitest";
+import { DAY, monthOf } from "./chart";
+import { adjustPrices, lastMonth, levelAt, usesDoubtfulData, type PriceIndex } from "./price-index";
+
+const month = (year: number, number: number) => monthOf(Date.UTC(year, number - 1));
+
+// Prices double in February and go up by half in March.
+const index: PriceIndex = { first: month(2026, 1), levels: [1, 2, 3] };
+
+const JANUARY = Date.UTC(2026, 0, 16, 12);
+const FEBRUARY = Date.UTC(2026, 1, 15);
+const MARCH = Date.UTC(2026, 2, 16, 12);
+
+describe("lastMonth", () => {
+  it("is the last one with a level", () => {
+    expect(lastMonth(index)).toBe(month(2026, 3));
+  });
+});
+
+describe("levelAt", () => {
+  it("has the level of each month in the middle of it", () => {
+    expect(levelAt(index, JANUARY)).toBeCloseTo(1);
+    expect(levelAt(index, FEBRUARY)).toBeCloseTo(2);
+    expect(levelAt(index, MARCH)).toBeCloseTo(3);
+  });
+
+  it("goes up at a steady rate in between", () => {
+    expect(levelAt(index, (JANUARY + FEBRUARY) / 2)).toBeCloseTo(Math.SQRT2);
+    const days = Array.from({ length: 29 }, (_, i) => levelAt(index, JANUARY + i * DAY) ?? 0);
+    const rates = days.slice(1).map((level, i) => level / days[i]);
+    expect(Math.max(...rates) - Math.min(...rates)).toBeLessThan(1e-9);
+  });
+
+  it("does not jump between the last day of a month and the first of the next one", () => {
+    const [before, after] = [Date.UTC(2026, 0, 31), Date.UTC(2026, 1, 1)].map((time) => levelAt(index, time) ?? 0);
+    expect(after / before).toBeCloseTo(2 ** (DAY / (FEBRUARY - JANUARY)));
+  });
+
+  it("stays at the last level when there is no newer data", () => {
+    expect(levelAt(index, Date.UTC(2026, 2, 31))).toBe(3);
+    expect(levelAt(index, Date.UTC(2026, 8, 1))).toBe(3);
+  });
+
+  it("has no level before the first one", () => {
+    expect(levelAt(index, Date.UTC(2026, 0, 1))).toBeUndefined();
+    expect(levelAt(index, Date.UTC(2020, 0, 1))).toBeUndefined();
+  });
+});
+
+describe("adjustPrices", () => {
+  it("takes every price to pesos of the last month", () => {
+    const prices = [JANUARY, FEBRUARY, MARCH, MARCH + 40 * DAY].map((time) => ({ time, value: 100 }));
+    const adjusted = adjustPrices(index, prices);
+    expect(adjusted.map(({ value }) => Math.round(value))).toEqual([300, 150, 100, 100]);
+    expect(adjusted.map(({ time }) => time)).toEqual(prices.map(({ time }) => time));
+  });
+
+  it("does not touch the prices after the last month", () => {
+    const long = { first: month(2026, 1), levels: [1, 1.1, 1.1 * 1.07, 1.1 * 1.07 * 1.013] };
+    const prices = Array.from({ length: 200 }, (_, i) => ({ time: Date.UTC(2026, 3, 16 + i), value: 2000 + i / 2 }));
+    expect(adjustPrices(long, prices)).toEqual(prices);
+  });
+
+  it("leaves out the days before the index", () => {
+    expect(adjustPrices(index, [{ time: Date.UTC(2025, 5, 1), value: 100 }])).toEqual([]);
+  });
+});
+
+describe("usesDoubtfulData", () => {
+  it("is true for any month before the end of 2015", () => {
+    expect(usesDoubtfulData(month(2001, 6))).toBe(true);
+    expect(usesDoubtfulData(month(2015, 11))).toBe(true);
+    // From December 2015 on, only the inflation of 2016 and later counts.
+    expect(usesDoubtfulData(month(2015, 12))).toBe(false);
+    expect(usesDoubtfulData(month(2020, 1))).toBe(false);
+  });
+});

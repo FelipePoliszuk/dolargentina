@@ -1,0 +1,52 @@
+// How much prices went up from one month to another, to compare pesos of
+// different times.
+
+import { monthOf, monthStart, type Month, type Point } from "./chart";
+
+/** The level of prices in each month. Only the ratio between two of them means something. */
+export interface PriceIndex {
+  first: Month;
+  /** One level per month since `first`, with none missing. */
+  levels: number[];
+}
+
+export const lastMonth = ({ first, levels }: PriceIndex): Month => first + levels.length - 1;
+
+const middleOf = (month: Month) => (monthStart(month) + monthStart(month + 1)) / 2;
+
+/**
+ * Level of prices on a day. The INDEC measures the average prices of each
+ * month, so its level belongs to the middle of it, and from one middle to
+ * the next prices go up at a steady rate. With a single level for the whole
+ * month, every price would jump on the first day of the next one.
+ */
+export function levelAt(index: PriceIndex, time: number): number | undefined {
+  const { first, levels } = index;
+  const month = monthOf(time);
+  // After the middle of the last month the level stays: there is no newer data.
+  const before = Math.min(time < middleOf(month) ? month - 1 : month, lastMonth(index));
+  const level = levels[before - first];
+  if (level === undefined) return undefined;
+  const next = levels[before + 1 - first] ?? level;
+  const progress = (time - middleOf(before)) / (middleOf(before + 1) - middleOf(before));
+  return level * (next / level) ** progress;
+}
+
+/** The same prices in pesos of the last month of the index. */
+export function adjustPrices(index: PriceIndex, points: readonly Point[]): Point[] {
+  const current = index.levels[index.levels.length - 1];
+  return points.flatMap(({ time, value }) => {
+    const level = levelAt(index, time);
+    // The ratio goes first: at the last level it is exactly 1, and the price does not change.
+    return level === undefined ? [] : [{ time, value: value * (current / level) }];
+  });
+}
+
+/** December 2015. */
+const LAST_DOUBTFUL_MONTH: Month = 2015 * 12 + 11;
+
+/**
+ * Whether comparing a month with the present goes through the inflation of
+ * 2007 to 2015, which the INDEC asks to treat with reservations.
+ */
+export const usesDoubtfulData = (month: Month): boolean => month < LAST_DOUBTFUL_MONTH;

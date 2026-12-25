@@ -1,5 +1,6 @@
 ---
 import ChartCard from "./ChartCard.astro";
+import Checkbox from "./Checkbox.astro";
 import ValueSkeleton from "./ValueSkeleton.astro";
 import { DOLLAR_HISTORY } from "../data/rates";
 
@@ -12,6 +13,7 @@ const ranges = [
   { value: "all", label: "Todo" },
 ];
 const link = "underline underline-offset-2 hover:text-gray-900 dark:hover:text-white";
+const note = "mt-3 text-sm text-pretty text-gray-600 dark:text-gray-300";
 ---
 
 <ChartCard
@@ -21,17 +23,22 @@ const link = "underline underline-offset-2 hover:text-gray-900 dark:hover:text-w
   range="60"
   cursor="Fecha"
   logNote="En esta escala, la misma altura es siempre el mismo aumento en porcentaje: de $ 10 a $ 20 sube igual que de $ 1.000 a $ 2.000."
-  allNote="Los precios de antes de 2019 casi no se ven al lado de los actuales. Con la escala logarítmica se distinguen."
+  allNote="Los precios de antes de 2019 casi no se ven al lado de los actuales. Se distinguen con la escala logarítmica o ajustados por inflación."
 >
   <Fragment slot="intro">
     Precio de venta de cada día, en pesos. Tocá un tipo de dólar para sacarlo del gráfico o volver a ponerlo.
   </Fragment>
 
+  <Checkbox slot="options" data-adjust>Ajustar por inflación</Checkbox>
+
   <Fragment slot="values">
     {/* One under the other on phones: next to a long date the button would
         not fit, and it would jump to another line as the date changes. */}
     <div class="flex flex-col items-start gap-1 sm:flex-row sm:items-baseline sm:justify-between">
-      <p class="font-medium" data-date><ValueSkeleton class="w-40" /></p>
+      <p class="font-medium">
+        <span data-date><ValueSkeleton class="w-40" /></span>{" "}
+        <span class="block font-normal text-gray-600 sm:inline dark:text-gray-300" hidden data-unit></span>
+      </p>
       <button
         type="button"
         class="cursor-pointer text-sm font-medium underline underline-offset-2"
@@ -66,6 +73,20 @@ const link = "underline underline-offset-2 hover:text-gray-900 dark:hover:text-w
         ))
       }
     </div>
+  </Fragment>
+
+  <Fragment slot="notes">
+    <p role="alert" class={note} hidden data-adjust-error>
+      No se pudo cargar la inflación para ajustar los precios. Probá de nuevo.
+    </p>
+    <p class={note} hidden data-adjust-note>
+      Cada precio se pasa a pesos de <span data-adjust-month></span>, el último mes con inflación publicada. Los días
+      posteriores quedan sin ajustar.{" "}
+      <span hidden data-adjust-doubt>
+        El INDEC pide tomar con reservas los datos de 2007 a 2015: si la inflación real fue mayor, los precios de antes
+        de 2016 tendrían que ser más altos.
+      </span>
+    </p>
   </Fragment>
 
   <Fragment slot="source">

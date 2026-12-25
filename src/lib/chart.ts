@@ -13,6 +13,18 @@ type Position = (value: number) => number;
 
 export const DAY = 86_400_000;
 
+/** A month as a number: how many passed since January of the year zero. */
+export type Month = number;
+
+/** The month of a day. */
+export function monthOf(time: number): Month {
+  const date = new Date(time);
+  return date.getUTCFullYear() * 12 + date.getUTCMonth();
+}
+
+/** The first day of a month. */
+export const monthStart = (month: Month): number => Date.UTC(Math.floor(month / 12), month % 12);
+
 /** A line breaks, instead of guessing, where more days than these are missing. */
 const MAX_GAP = 7 * DAY;
 
@@ -129,22 +141,17 @@ export function timeTicks(start: number, end: number, count: number): TimeTick[]
     }).reverse();
   }
 
-  // Months counted from year zero, so a step of 24 falls on even years.
-  const monthOf = (time: number) => {
-    const date = new Date(time);
-    return date.getUTCFullYear() * 12 + date.getUTCMonth();
-  };
-  const timeOf = (month: number) => Date.UTC(Math.floor(month / 12), month % 12);
-  const first = timeOf(monthOf(start)) < start ? monthOf(start) + 1 : monthOf(start);
+  const first = monthStart(monthOf(start)) < start ? monthOf(start) + 1 : monthOf(start);
   const last = monthOf(end);
+  // Months are counted from the year zero, so a step of 24 falls on even years.
   const ticksFor = (step: number) => {
-    const months: number[] = [];
+    const months: Month[] = [];
     for (let month = Math.ceil(first / step) * step; month <= last; month += step) months.push(month);
     return months;
   };
   const step = [1, 2, 3, 6, 12, 24, 60].find((n) => ticksFor(n).length <= count) ?? 120;
   return ticksFor(step).map((month) => {
-    const time = timeOf(month);
+    const time = monthStart(month);
     return { time, label: month % 12 === 0 ? String(month / 12) : formatMonth(time) };
   });
 }

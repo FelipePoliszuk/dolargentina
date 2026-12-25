@@ -12,20 +12,31 @@ export interface PriceIndex {
 
 export const lastMonth = ({ first, levels }: PriceIndex): Month => first + levels.length - 1;
 
+/** More years than these would make a table too long. */
+const MAX_YEARS = 12;
+
 /**
  * How many times prices multiplied from a month to itself, to the end of
- * each year since then and to the last month of the index. Empty if the
- * index does not have the month.
+ * each year since then and to the last month of the index. When there are
+ * many years, it keeps one of every two, five or ten. Empty if the index
+ * does not have the month.
  */
-export function growthByYear({ first, levels }: PriceIndex, from: Month): { month: Month; growth: number }[] {
+export function growthByYear(index: PriceIndex, from: Month): { month: Month; growth: number }[] {
+  const { first, levels } = index;
   const start = levels[from - first];
   if (start === undefined) return [];
-  return levels.flatMap((level, i) => {
-    const month = first + i;
-    if (month < from) return [];
-    const isShown = month === from || month % 12 === 11 || i === levels.length - 1;
-    return isShown ? [{ month, growth: level / start }] : [];
-  });
+  const last = lastMonth(index);
+  const yearEnds = (step: number) => {
+    const months: Month[] = [];
+    // December is the month 11 of its year.
+    for (let year = Math.ceil((from - 10) / 12 / step) * step; year * 12 + 11 < last; year += step) {
+      months.push(year * 12 + 11);
+    }
+    return months;
+  };
+  const step = [1, 2, 5].find((n) => yearEnds(n).length <= MAX_YEARS) ?? 10;
+  const months = new Set([from, ...yearEnds(step), last]);
+  return [...months].map((month) => ({ month, growth: levels[month - first] / start }));
 }
 
 const middleOf = (month: Month) => (monthStart(month) + monthStart(month + 1)) / 2;

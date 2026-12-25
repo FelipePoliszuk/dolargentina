@@ -72,19 +72,17 @@ const link = "underline underline-offset-2 hover:text-gray-900 dark:hover:text-w
   </p>
 </div>
 
-<div id="past-years" class="max-h-128 overflow-auto" role="region" aria-label="Año por año" tabindex="0" hidden>
-  {/* The cells have the borders, and not the rows, so the one of the heading
-      stays in place while the rows move under it. */}
+<div id="past-years" hidden>
   <table
-    class="w-full border-separate border-spacing-0 text-sm sm:text-base [&_tbody_tr:not(:last-child)>*]:border-b [&_tbody_tr>*]:border-gray-200 dark:[&_tbody_tr>*]:border-gray-700 [&_td]:py-3 [&_td]:pl-3 [&_td]:text-right [&_td]:whitespace-nowrap [&_th]:py-3"
+    class="w-full text-sm sm:text-base [&_td]:py-3 [&_td]:pl-3 [&_td]:text-right [&_td]:whitespace-nowrap [&_th]:py-3"
   >
     <caption class="sr-only">A cuánto equivalía en cada fecha</caption>
-    <thead class="sticky top-0 bg-white dark:bg-gray-800">
-      <tr class="*:border-b *:border-gray-800 dark:*:border-gray-400">
+    <thead>
+      <tr class="border-b border-gray-800 dark:border-gray-400">
         <th scope="col" class="text-left font-semibold">Fecha</th>
         <th scope="col" class="pl-3 text-right font-semibold">Equivalía a</th>
       </tr>
     </thead>
-    <tbody></tbody>
+    <tbody class="divide-y divide-gray-200 dark:divide-gray-700"></tbody>
   </table>
 </div>

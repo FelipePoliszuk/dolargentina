@@ -36,6 +36,17 @@ describe("growthByYear", () => {
     expect(months(month(2026, 2))).toEqual([month(2026, 2)]);
   });
 
+  it("keeps one of every few years in a long period", () => {
+    const century: PriceIndex = { first: month(1927, 1), levels: Array.from({ length: 1199 }, (_, i) => 1.01 ** i) };
+    const years = (from: number) =>
+      growthByYear(century, from).map((step) => Math.floor(step.month / 12) + (step.month % 12 === 11 ? "" : "*"));
+    // The first and the last month, with an asterisk, are not the end of a year.
+    expect(years(month(2014, 1))).toEqual(["2014*", ...Array.from({ length: 12 }, (_, i) => `${2014 + i}`), "2026*"]);
+    expect(years(month(2013, 1))).toEqual(["2013*", "2014", "2016", "2018", "2020", "2022", "2024", "2026*"]);
+    expect(years(month(1992, 1))).toEqual(["1992*", "1995", "2000", "2005", "2010", "2015", "2020", "2025", "2026*"]);
+    expect(years(month(1927, 1))).toEqual(["1927*", ...Array.from({ length: 10 }, (_, i) => `${1930 + i * 10}`), "2026*"]);
+  });
+
   it("is empty outside the index", () => {
     expect(growthByYear(long, month(2023, 10))).toEqual([]);
     expect(growthByYear(long, month(2026, 3))).toEqual([]);

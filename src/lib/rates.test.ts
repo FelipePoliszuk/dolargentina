@@ -161,7 +161,7 @@ describe("fetchRates", () => {
   const serverError: Route = () => new Response("Internal Server Error", { status: 500 });
 
   it("asks Frankfurter for the ECB currencies per dollar", () => {
-    expect(ECB_URL).toBe("https://api.frankfurter.dev/v1/latest?base=USD&symbols=PLN");
+    expect(ECB_URL).toBe("https://api.frankfurter.dev/v1/latest?base=USD&symbols=GBP,PLN");
   });
 
   it("returns the three sources", async () => {

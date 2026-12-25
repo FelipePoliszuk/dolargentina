@@ -25,12 +25,15 @@ export const CURRENCIES = [
 ] as const;
 
 /**
- * Currencies that no source in Argentina quotes. The European Central Bank
+ * Currencies that DolarAPI does not have. The European Central Bank
  * publishes how many units of each one a US dollar buys, so their price
  * in pesos is the price of a dollar divided by that rate. Keyed by ISO
  * code, as Frankfurter (https://frankfurter.dev) serves the ECB rates.
  */
-export const ECB_CURRENCIES = [{ id: "PLN", name: "Zloty polaco", decimals: 2 }] as const;
+export const ECB_CURRENCIES = [
+  { id: "GBP", name: "Libra esterlina", decimals: 2 },
+  { id: "PLN", name: "Zloty polaco", decimals: 2 },
+] as const;
 
 /**
  * Dollar types with a price for each day in ArgentinaDatos, keyed by its

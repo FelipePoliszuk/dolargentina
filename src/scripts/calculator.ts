@@ -1,6 +1,6 @@
 import { CURRENCIES, DOLLAR_RATES, type CurrencyCode, type DollarType } from "../data/rates";
 import { convert, usesDollarType, type Step } from "../lib/convert";
-import { currencySymbol, describeEcbRate, formatAmount, formatPesos, parseAmount } from "../lib/format";
+import { currencySymbol, describeEcbRates, formatAmount, formatPesos, parseAmount } from "../lib/format";
 import type { Rates } from "../lib/rates";
 
 const get = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -8,10 +8,8 @@ const get = <T extends HTMLElement>(id: string) => document.getElementById(id) a
 /** "a", "a y b", "a, b y c". */
 const list = new Intl.ListFormat("es", { type: "conjunction" });
 
-/** "la compra del dólar blue ($ 1.640,00)", for the line under the result. */
-function describeStep(step: Step, dollar: DollarType): string {
-  if (step.kind === "ecb") return describeEcbRate(step.perDollar, step.currency, step.date);
-  const { currency, side, price } = step;
+/** "la compra del dólar blue ($ 1.640,00)" */
+function describePrice({ currency, side, price }: Step & { kind: "pesos" }, dollar: DollarType): string {
   const currencyData = CURRENCIES.find(({ id }) => id === currency);
   const name =
     currency === "USD"
@@ -21,6 +19,19 @@ function describeStep(step: Step, dollar: DollarType): string {
   // Names start with a capital for titles: "Dólar MEP" reads "dólar MEP" here.
   const inText = name ? name[0].toLowerCase() + name.slice(1) : currency;
   return `la ${sideName} del ${inText} (${formatPesos(price, currencyData?.decimals ?? 2)})`;
+}
+
+/** The prices a conversion used, for the line under the result. */
+function describeSteps(steps: Step[], dollar: DollarType): string {
+  // Between the pound and the zloty there are two ECB rates. They were
+  // published together, so they are named only once.
+  const ecb = steps.filter((step) => step.kind === "ecb");
+  const parts = steps.flatMap((step) => {
+    if (step.kind === "pesos") return describePrice(step, dollar);
+    if (step !== ecb[0]) return [];
+    return describeEcbRates(ecb.map(({ currency, perDollar }) => [currency, perDollar]), step.date);
+  });
+  return parts.length > 0 ? `Se usa ${list.format(parts)}.` : "";
 }
 
 /** Wires the calculator form. Call update() whenever new rates arrive. */
@@ -51,7 +62,7 @@ export function setupCalculator() {
 
     prefix.textContent = currencySymbol(source);
     // The dollar type matters only when a conversion buys or sells dollars
-    // for pesos, which includes the zloty: it goes through the dollar.
+    // for pesos, which includes the ECB currencies: they go through the dollar.
     dollarField.hidden = !usesDollarType(source, target);
     for (const row of dollarRows) row.hidden = row.dataset.dollar !== dollarType;
 
@@ -69,11 +80,7 @@ export function setupCalculator() {
     if (!conversion) {
       return show("Conversión no disponible", "Falta una de las cotizaciones que necesita.");
     }
-    const steps = conversion.steps.map((step) => describeStep(step, dollarType));
-    show(
-      formatAmount(conversion.value, target),
-      steps.length > 0 ? `Se usa ${list.format(steps)}.` : "",
-    );
+    show(formatAmount(conversion.value, target), describeSteps(conversion.steps, dollarType));
   };
 
   amount.addEventListener("input", render);

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   currencySymbol,
-  describeEcbRate,
+  describeEcbRates,
   formatAmount,
   formatDateTime,
   formatDay,
@@ -43,6 +43,7 @@ describe("formatAmount", () => {
     expect(plain(formatAmount(5.79, "BRL"))).toBe("R$ 5,79");
     expect(plain(formatAmount(41.44, "UYU"))).toBe("UYU 41,44");
     expect(plain(formatAmount(637.4, "CLP"))).toBe("CLP 637");
+    expect(plain(formatAmount(78.28, "GBP"))).toBe("£ 78,28");
     expect(plain(formatAmount(411.91, "PLN"))).toBe("zł 411,91");
   });
 
@@ -55,8 +56,8 @@ describe("formatAmount", () => {
 
 describe("currencySymbol", () => {
   it("returns the symbol that formatAmount uses", () => {
-    const codes = ["ARS", "USD", "EUR", "BRL", "UYU", "CLP", "PLN"] as const;
-    expect(codes.map(currencySymbol)).toEqual(["$", "US$", "€", "R$", "UYU", "CLP", "zł"]);
+    const codes = ["ARS", "USD", "EUR", "BRL", "UYU", "CLP", "GBP", "PLN"] as const;
+    expect(codes.map(currencySymbol)).toEqual(["$", "US$", "€", "R$", "UYU", "CLP", "£", "zł"]);
   });
 });
 
@@ -100,19 +101,28 @@ describe("formatPercent", () => {
 
 describe("formatPerDollar", () => {
   it("shows what one dollar buys, with four decimals", () => {
-    expect(plain(formatPerDollar(4.1191, "PLN"))).toBe("US$ 1 = zł 4,1191");
+    expect(plain(formatPerDollar([["PLN", 4.1191]]))).toBe("US$ 1 = zł 4,1191");
+  });
+
+  it("can show several currencies", () => {
+    const rates = [["GBP", 0.78278], ["PLN", 4.1368]] as const;
+    expect(plain(formatPerDollar(rates))).toBe("US$ 1 = £ 0,7828 = zł 4,1368");
+  });
+
+  it("never breaks in two lines", () => {
+    expect(formatPerDollar([["GBP", 0.5]])).toBe("US$\u00a01\u00a0=\u00a0£\u00a00,5000");
   });
 });
 
-describe("describeEcbRate", () => {
+describe("describeEcbRates", () => {
   it("names the ECB, the day and the rate", () => {
-    expect(plain(describeEcbRate(4.1191, "PLN", "2026-12-04"))).toBe(
+    expect(plain(describeEcbRates([["PLN", 4.1191]], "2026-12-04"))).toBe(
       "el cambio del Banco Central Europeo del 4 de diciembre (US$ 1 = zł 4,1191)",
     );
   });
 
   it("leaves out the day when it is unknown", () => {
-    expect(plain(describeEcbRate(4.1191, "PLN", null))).toBe(
+    expect(plain(describeEcbRates([["PLN", 4.1191]], null))).toBe(
       "el cambio del Banco Central Europeo (US$ 1 = zł 4,1191)",
     );
   });

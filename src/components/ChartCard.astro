@@ -1,12 +1,13 @@
 ---
 import Checkbox from "./Checkbox.astro";
+import Segmented from "./Segmented.astro";
 
 // Frame of a chart: title, range selector, scale, plot and table. Its script
 // (src/scripts/chart-card.ts) finds each part by its data attribute.
 interface Props {
   id: string;
   title: string;
-  /** Options of the range selector. Phones show `short` when there is one. */
+  /** Options of the range selector, see Segmented.astro. */
   ranges: { value: string; label: string; short?: string }[];
   /** The option chosen at first. */
   range: string;
@@ -28,29 +29,7 @@ const overlay = "absolute inset-0 flex flex-col items-center justify-center gap-
   <p class="mt-1 text-pretty text-gray-600 dark:text-gray-300"><slot name="intro" /></p>
 
   <div class="mt-4 flex flex-wrap items-center gap-x-6 gap-y-3">
-    <fieldset class="flex gap-1 rounded-xl bg-gray-100 p-1 dark:bg-gray-700">
-      <legend class="sr-only">Período</legend>
-      {
-        ranges.map(({ value, label, short }) => (
-          <label class="relative cursor-pointer rounded-lg px-2.5 py-1.5 text-sm font-medium transition-colors not-has-checked:hover:bg-gray-200 has-checked:bg-gray-900 has-checked:text-white has-focus-visible:outline-2 has-focus-visible:outline-offset-2 sm:px-3 dark:not-has-checked:hover:bg-gray-600 dark:has-checked:bg-gray-100 dark:has-checked:text-gray-900">
-            <input
-              type="radio"
-              name={`${id}-range`}
-              value={value}
-              checked={value === range}
-              class="sr-only"
-              data-range
-            />
-            {short && (
-              <span class="sm:hidden" aria-hidden="true">
-                {short}
-              </span>
-            )}
-            <span class:list={[short && "max-sm:sr-only"]}>{label}</span>
-          </label>
-        ))
-      }
-    </fieldset>
+    <Segmented name={`${id}-range`} legend="Período" options={ranges} value={range} data-range />
     <Checkbox data-log>Escala logarítmica</Checkbox>
     <slot name="options" />
   </div>

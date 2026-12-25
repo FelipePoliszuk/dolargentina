@@ -5,8 +5,8 @@ const URL_DELAY_MS = 400;
 export interface Tabs {
   /**
    * Calls `apply` with what follows the tab in the URL: "monto=100" in
-   * #calculadora?monto=100. It does so now, if there is something, and
-   * every time a link changes it.
+   * #calculadora?monto=100, or an empty text. It does so now and every
+   * time a link changes it.
    */
   onState(name: string, apply: (state: string) => void): void;
   /** Changes what follows the tab in the URL. */
@@ -87,13 +87,16 @@ export function setupTabs(): Tabs {
   });
 
   followUrl();
-  window.addEventListener("hashchange", followUrl);
+  window.addEventListener("hashchange", () => {
+    followUrl();
+    // The link that was followed may be in the panel that closed.
+    selected.focus();
+  });
 
   return {
     onState(name, apply) {
       listeners.set(name, apply);
-      const state = states.get(name);
-      if (state) apply(state);
+      apply(states.get(name) ?? "");
     },
     setState(name, state) {
       states.set(name, state);

@@ -1,5 +1,15 @@
-import { describe, expect, it } from "vitest";
-import { DEFAULT_CALCULATION, readCalculation, writeCalculation, type Calculation } from "./link";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { monthOf } from "./chart";
+import {
+  DEFAULT_CALCULATION,
+  DEFAULT_PAST,
+  isPastLink,
+  readCalculation,
+  readPast,
+  writeCalculation,
+  writePast,
+  type Calculation,
+} from "./link";
 
 const calculation = (changes: Partial<Calculation> = {}): Calculation => ({
   ...DEFAULT_CALCULATION,
@@ -50,5 +60,46 @@ describe("readCalculation", () => {
 
   it.each(["", "-5", "Infinity", "1e999", "1,5"])("does not take an amount of %j", (amount) => {
     expect(readCalculation(`monto=${amount}`).amount).toBe(DEFAULT_CALCULATION.amount);
+  });
+});
+
+describe("links to the inflation calculator", () => {
+  const month = (year: number, number: number) => monthOf(Date.UTC(year, number - 1));
+
+  beforeEach(() => {
+    vi.useFakeTimers({ now: Date.UTC(2026, 11, 25) });
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("writes the amount and the month, also at first", () => {
+    expect(writePast(DEFAULT_PAST)).toBe("monto=1000&desde=2020-01");
+    expect(writePast({ amount: 0.5, month: month(1999, 12) })).toBe("monto=0.5&desde=1999-12");
+    expect(writePast({ amount: null, month: month(1999, 12) })).toBe("desde=1999-12");
+  });
+
+  it.each([month(1992, 1), month(2019, 12), month(2026, 12)])("gets back month %d", (value) => {
+    const written = { amount: 1500.5, month: value };
+    expect(readPast(writePast(written))).toEqual(written);
+  });
+
+  it("takes the default of whatever is missing", () => {
+    expect(readPast("")).toEqual(DEFAULT_PAST);
+    expect(readPast("desde=2015-03")).toEqual({ amount: 1000, month: month(2015, 3) });
+  });
+
+  it.each(["1991-12", "2027-01", "2020-00", "2020-13", "2020", "2020-1", "enero"])(
+    "takes the default instead of the date %s",
+    (date) => {
+      expect(readPast(`monto=5&desde=${date}`)).toEqual({ amount: 5, month: DEFAULT_PAST.month });
+    },
+  );
+
+  it("tells them apart by the date", () => {
+    expect(isPastLink(writePast(DEFAULT_PAST))).toBe(true);
+    expect(isPastLink("desde=")).toBe(true);
+    expect(isPastLink(writeCalculation(calculation({ amount: 5 })))).toBe(false);
+    expect(isPastLink("")).toBe(false);
   });
 });

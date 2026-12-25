@@ -12,6 +12,22 @@ export interface PriceIndex {
 
 export const lastMonth = ({ first, levels }: PriceIndex): Month => first + levels.length - 1;
 
+/**
+ * How many times prices multiplied from a month to itself, to the end of
+ * each year since then and to the last month of the index. Empty if the
+ * index does not have the month.
+ */
+export function growthByYear({ first, levels }: PriceIndex, from: Month): { month: Month; growth: number }[] {
+  const start = levels[from - first];
+  if (start === undefined) return [];
+  return levels.flatMap((level, i) => {
+    const month = first + i;
+    if (month < from) return [];
+    const isShown = month === from || month % 12 === 11 || i === levels.length - 1;
+    return isShown ? [{ month, growth: level / start }] : [];
+  });
+}
+
 const middleOf = (month: Month) => (monthStart(month) + monthStart(month + 1)) / 2;
 
 /**

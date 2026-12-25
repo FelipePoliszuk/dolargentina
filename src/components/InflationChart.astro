@@ -1,6 +1,7 @@
 ---
 import ChartCard from "./ChartCard.astro";
 import ValueSkeleton from "./ValueSkeleton.astro";
+import { DEFAULT_PAST, writePast } from "../lib/link";
 
 // In years.
 const ranges = [
@@ -21,7 +22,10 @@ const link = "underline underline-offset-2 hover:text-gray-900 dark:hover:text-w
   allNote="La hiperinflación de 1989 y 1990 deja muy bajas las barras de los demás años. Con la escala logarítmica se distinguen."
 >
   <Fragment slot="intro">
-    Cuánto subieron los precios en los 12 meses que terminan en diciembre de cada año. Hay datos desde 1944.
+    Cuánto subieron los precios en los 12 meses que terminan en diciembre de cada año. Hay datos desde 1944. Con la <a
+      class={link}
+      href={`#calculadora?${writePast(DEFAULT_PAST)}`}>calculadora de inflación</a
+    > podés pasar pesos de otra fecha a los de hoy.
   </Fragment>
 
   <Fragment slot="values">

@@ -97,6 +97,19 @@ export const formatPercent = (value: number, decimals = 1): string =>
     maximumFractionDigits: decimals,
   }).format(value / 100);
 
+/**
+ * What prices did when they multiplied by `growth`: "subieron 31,9%", or
+ * "se multiplicaron por 44,6" from the double on, where a percentage is
+ * harder to picture.
+ */
+export function describeGrowth(growth: number): string {
+  if (growth >= 2) {
+    const times = new Intl.NumberFormat(LOCALE, { maximumFractionDigits: growth < 100 ? 1 : 0 });
+    return `se multiplicaron por ${times.format(growth)}`;
+  }
+  return `${growth < 1 ? "bajaron" : "subieron"} ${formatPercent(Math.abs(growth - 1) * 100)}`;
+}
+
 /** A currency and how many units of it one dollar buys. */
 export type PerDollar = readonly [currency: CurrencyCode, perDollar: number];
 

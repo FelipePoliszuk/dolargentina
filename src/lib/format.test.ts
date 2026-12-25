@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   currencySymbol,
   describeEcbRates,
+  describeGrowth,
   formatAmount,
   formatDateTime,
   formatDay,
@@ -110,6 +111,21 @@ describe("formatPercent", () => {
 
   it("can leave the decimals out", () => {
     expect(plain(formatPercent(2000, 0))).toBe("2.000%");
+  });
+});
+
+describe("describeGrowth", () => {
+  it.each([
+    [1.319, "subieron 31,9%"],
+    [1, "subieron 0,0%"],
+    [0.997, "bajaron 0,3%"],
+    [1.99, "subieron 99,0%"],
+    [2, "se multiplicaron por 2"],
+    [44.609, "se multiplicaron por 44,6"],
+    [201.71, "se multiplicaron por 202"],
+    [4912.4, "se multiplicaron por 4.912"],
+  ])("says what prices did when they multiplied by %d", (growth, text) => {
+    expect(plain(describeGrowth(growth))).toBe(text);
   });
 });
 

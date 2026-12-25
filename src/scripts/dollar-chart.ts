@@ -218,7 +218,11 @@ export function setupDollarChart() {
 
   const { render } = setupChartCard<DollarHistory>({
     id: "dollar-chart",
-    load: fetchDollarHistory,
+    load(options) {
+      // Some browsers keep the option checked after a reload.
+      loadIndex();
+      return fetchDollarHistory(options);
+    },
     draw,
     table,
     // Adjusted, the old prices are as high as the current ones.
@@ -226,23 +230,27 @@ export function setupDollarChart() {
     onError: () => showValues(null),
   });
 
-  adjust.addEventListener("change", async () => {
-    // After a failure, checking it again is the way to retry.
+  /** Asks for the inflation of each month the first time the prices are adjusted. */
+  const loadIndex = async () => {
+    // After a failure, checking the option again is the way to retry.
     const retry = !adjustError.hidden;
     adjustError.hidden = true;
-    if (adjust.checked && !index) {
-      const label = adjust.parentElement;
-      label?.setAttribute("aria-busy", "true");
-      try {
-        index = await fetchPriceIndex({ retry });
-      } catch (reason) {
-        console.error("No se pudo obtener la inflación de cada mes:", reason);
-        adjustError.hidden = !adjust.checked;
-        adjust.checked = false;
-      }
-      label?.removeAttribute("aria-busy");
+    if (!adjust.checked || index) return;
+    const label = adjust.parentElement;
+    label?.setAttribute("aria-busy", "true");
+    try {
+      index = await fetchPriceIndex({ retry });
+    } catch (reason) {
+      console.error("No se pudo obtener la inflación de cada mes:", reason);
+      adjustError.hidden = !adjust.checked;
+      adjust.checked = false;
     }
+    label?.removeAttribute("aria-busy");
     render();
+  };
+  adjust.addEventListener("change", () => {
+    render();
+    loadIndex();
   });
 
   const syncToggleAll = () => {

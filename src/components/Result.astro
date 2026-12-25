@@ -1,0 +1,30 @@
+---
+import CopyLink from "./CopyLink.astro";
+
+// Result of a calculator, with a line that explains it and the button that
+// copies its link. Its script is src/scripts/result.ts.
+interface Props {
+  id: string;
+  /** Ids of the fields it comes from. */
+  fields: string;
+  /** Shown until the data arrives. */
+  loading: string;
+}
+
+const { id, fields, loading } = Astro.props;
+---
+
+<div class="border-t border-gray-200 pt-5 dark:border-gray-700">
+  <span id={`${id}-label`} class="font-semibold">Equivale a</span>
+  <output
+    id={id}
+    for={fields}
+    aria-labelledby={`${id}-label`}
+    aria-live="polite"
+    class="block min-h-10 text-3xl font-bold wrap-anywhere sm:min-h-11 sm:text-4xl data-long:text-2xl sm:data-long:text-3xl"
+    >{loading}</output
+  >
+  <p id={`${id}-detail`} class="mt-2 mb-4 min-h-5 text-sm text-gray-600 dark:text-gray-300"></p>
+  <slot />
+  <CopyLink id={`${id}-link`} />
+</div>

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { DAY, monthOf } from "./chart";
-import { adjustPrices, lastMonth, levelAt, usesDoubtfulData, type PriceIndex } from "./price-index";
+import { adjustPrices, growthByYear, lastMonth, levelAt, usesDoubtfulData, type PriceIndex } from "./price-index";
 
 const month = (year: number, number: number) => monthOf(Date.UTC(year, number - 1));
 
@@ -14,6 +14,31 @@ const MARCH = Date.UTC(2026, 2, 16, 12);
 describe("lastMonth", () => {
   it("is the last one with a level", () => {
     expect(lastMonth(index)).toBe(month(2026, 3));
+  });
+});
+
+describe("growthByYear", () => {
+  // From November 2023 to February 2026, one more in each month.
+  const long: PriceIndex = { first: month(2023, 11), levels: Array.from({ length: 28 }, (_, i) => i + 1) };
+
+  it("goes from the month to the end of each year and the last month", () => {
+    expect(growthByYear(long, month(2024, 1))).toEqual([
+      { month: month(2024, 1), growth: 1 },
+      { month: month(2024, 12), growth: 14 / 3 },
+      { month: month(2025, 12), growth: 26 / 3 },
+      { month: month(2026, 2), growth: 28 / 3 },
+    ]);
+  });
+
+  it("does not repeat a month", () => {
+    const months = (from: number) => growthByYear(long, from).map((step) => step.month);
+    expect(months(month(2025, 12))).toEqual([month(2025, 12), month(2026, 2)]);
+    expect(months(month(2026, 2))).toEqual([month(2026, 2)]);
+  });
+
+  it("is empty outside the index", () => {
+    expect(growthByYear(long, month(2023, 10))).toEqual([]);
+    expect(growthByYear(long, month(2026, 3))).toEqual([]);
   });
 });
 

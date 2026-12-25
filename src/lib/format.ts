@@ -103,11 +103,30 @@ export const formatPercent = (value: number, decimals = 1): string =>
  * harder to picture.
  */
 export function describeGrowth(growth: number): string {
-  if (growth >= 2) {
-    const times = new Intl.NumberFormat(LOCALE, { maximumFractionDigits: growth < 100 ? 1 : 0 });
-    return `se multiplicaron por ${times.format(growth)}`;
-  }
+  if (growth >= 2) return `se multiplicaron por ${formatTimes(growth)}`;
   return `${growth < 1 ? "bajaron" : "subieron"} ${formatPercent(Math.abs(growth - 1) * 100)}`;
+}
+
+/** How many times something multiplied, for example "44,6". */
+const formatTimes = (times: number): string =>
+  new Intl.NumberFormat(LOCALE, { maximumFractionDigits: times < 100 ? 1 : 0 }).format(times);
+
+/**
+ * Whether an income beat inflation, for example "Perdiste contra la
+ * inflación: comprás 12,8% menos que en diciembre de 2023. Para empatar te
+ * faltan $ 235.620." `needed` is what the old income would be today.
+ */
+export function describeIncome(income: number, needed: number, since: string): string {
+  const ratio = income / needed;
+  const change = formatPercent(Math.abs(ratio - 1) * 100);
+  // What rounds to zero is a tie.
+  if (change === formatPercent(0)) return `Empataste con la inflación: comprás lo mismo que en ${since}.`;
+  if (ratio < 1) {
+    const missing = formatPesos(needed - income, needed < 1000 ? 2 : 0);
+    return `Perdiste contra la inflación: comprás ${change} menos que en ${since}. Para empatar te faltan ${missing}.`;
+  }
+  const more = ratio < 2 ? `${change} más que` : `${formatTimes(ratio)} veces lo que comprabas`;
+  return `Le ganaste a la inflación: comprás ${more} en ${since}.`;
 }
 
 /** A currency and how many units of it one dollar buys. */

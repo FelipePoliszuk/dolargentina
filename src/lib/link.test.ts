@@ -75,24 +75,31 @@ describe("links to the inflation calculator", () => {
 
   it("writes the amount and the month, also at first", () => {
     expect(writePast(DEFAULT_PAST)).toBe("monto=1000&desde=2020-01");
-    expect(writePast({ amount: 0.5, month: month(1999, 12) })).toBe("monto=0.5&desde=1999-12");
-    expect(writePast({ amount: null, month: month(1999, 12) })).toBe("desde=1999-12");
+    expect(writePast({ amount: 0.5, month: month(1999, 12), income: null })).toBe("monto=0.5&desde=1999-12");
+    expect(writePast({ amount: null, month: month(1999, 12), income: null })).toBe("desde=1999-12");
+  });
+
+  it("carries the income of today only when there is one", () => {
+    const salary = { amount: 500_000, month: month(2023, 12), income: 2_000_000 };
+    expect(writePast(salary)).toBe("monto=500000&desde=2023-12&sueldo=2000000");
+    expect(readPast(writePast(salary))).toEqual(salary);
+    expect(readPast("monto=500000&desde=2023-12&sueldo=mucho").income).toBeNull();
   });
 
   it.each([month(1992, 1), month(2019, 12), month(2026, 12)])("gets back month %d", (value) => {
-    const written = { amount: 1500.5, month: value };
+    const written = { amount: 1500.5, month: value, income: null };
     expect(readPast(writePast(written))).toEqual(written);
   });
 
   it("takes the default of whatever is missing", () => {
     expect(readPast("")).toEqual(DEFAULT_PAST);
-    expect(readPast("desde=2015-03")).toEqual({ amount: 1000, month: month(2015, 3) });
+    expect(readPast("desde=2015-03")).toEqual({ amount: 1000, month: month(2015, 3), income: null });
   });
 
   it.each(["1991-12", "2027-01", "2020-00", "2020-13", "2020", "2020-1", "enero"])(
     "takes the default instead of the date %s",
     (date) => {
-      expect(readPast(`monto=5&desde=${date}`)).toEqual({ amount: 5, month: DEFAULT_PAST.month });
+      expect(readPast(`monto=5&desde=${date}`)).toEqual({ ...DEFAULT_PAST, amount: 5 });
     },
   );
 

@@ -63,21 +63,24 @@ export interface PastAmount {
   /** null while there is no valid amount. */
   amount: number | null;
   month: Month;
+  /** An income of today to compare with them, if there is one. */
+  income: number | null;
 }
 
 /** The current peso began in January 1992. Before it, prices were in australes. */
 export const FIRST_YEAR = 1992;
 
 /** What the inflation calculator shows when nothing was chosen yet: $ 1.000 of January 2020. */
-export const DEFAULT_PAST = { amount: 1000, month: 2020 * 12 } as const satisfies PastAmount;
+export const DEFAULT_PAST = { amount: 1000, month: 2020 * 12, income: null } as const satisfies PastAmount;
 
 /** Whether a link is for the inflation calculator: only its links have a date. */
 export const isPastLink = (text: string): boolean => new URLSearchParams(text).has("desde");
 
-export function writePast({ amount, month }: PastAmount): string {
+export function writePast({ amount, month, income }: PastAmount): string {
   const params = new URLSearchParams();
   if (amount !== null) params.set("monto", String(amount));
   params.set("desde", `${Math.floor(month / 12)}-${String((month % 12) + 1).padStart(2, "0")}`);
+  if (income !== null) params.set("sueldo", String(income));
   return params.toString();
 }
 
@@ -94,5 +97,6 @@ export function readPast(text: string): PastAmount & { amount: number } {
   return {
     amount: readAmount(params.get("monto")) ?? DEFAULT_PAST.amount,
     month: readMonth(params.get("desde")) ?? DEFAULT_PAST.month,
+    income: readAmount(params.get("sueldo")),
   };
 }

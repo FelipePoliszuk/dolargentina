@@ -19,8 +19,8 @@ export function amountField(id: string) {
       error.hidden = !invalid;
       return { value, invalid };
     },
-    write(value: number) {
-      input.value = formatNumber(value);
+    write(value: number | null) {
+      input.value = value === null ? "" : formatNumber(value);
     },
   };
 }

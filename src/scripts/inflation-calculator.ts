@@ -1,5 +1,5 @@
 import { monthOf, monthStart, type Month } from "../lib/chart";
-import { describeGrowth, formatLongMonthYear, formatPesos } from "../lib/format";
+import { describeGrowth, describeIncome, formatLongMonthYear, formatPesos } from "../lib/format";
 import { fetchPriceIndex } from "../lib/history";
 import { DEFAULT_PAST, FIRST_YEAR, readPast, writePast } from "../lib/link";
 import { growthByYear, lastMonth, usesDoubtfulData, type PriceIndex } from "../lib/price-index";
@@ -15,6 +15,8 @@ export function setupInflationCalculator({ save, link }: CalculatorOptions): Cal
   const amount = amountField("past-amount");
   const month = get<HTMLSelectElement>("past-month");
   const year = get<HTMLSelectElement>("past-year");
+  const income = amountField("past-income");
+  const comparison = get("past-comparison");
   const doubt = get("past-doubt");
   const error = get("past-error");
   const years = get("past-years");
@@ -59,7 +61,9 @@ export function setupInflationCalculator({ save, link }: CalculatorOptions): Cal
   const render = () => {
     const from = Number(year.value) * 12 + Number(month.value);
     const { value, invalid } = amount.read();
-    save(writePast({ amount: value, month: from }));
+    const { value: earned } = income.read();
+    save(writePast({ amount: value, month: from, income: earned }));
+    comparison.textContent = "";
     doubt.hidden = true;
     showYears([]);
 
@@ -88,6 +92,10 @@ export function setupInflationCalculator({ save, link }: CalculatorOptions): Cal
         ? "Es el último mes con inflación publicada, así que todavía no cambia."
         : `En pesos de ${monthName(last)}, el último mes con inflación publicada. Desde ${monthName(from)} los precios ${describeGrowth(total)}.`;
     show(format(total), detail);
+    // There is nothing to compare with an old income of zero.
+    if (earned !== null && value > 0) {
+      comparison.textContent = describeIncome(earned, value * total, monthName(from));
+    }
     doubt.hidden = !usesDoubtfulData(from);
     showYears(steps.map(({ month, growth }) => ({ month, value: format(growth) })));
   };
@@ -96,7 +104,7 @@ export function setupInflationCalculator({ save, link }: CalculatorOptions): Cal
   for (let option = current; option >= FIRST_YEAR; option--) year.add(new Option(String(option)));
   choose(DEFAULT_PAST.month);
 
-  amount.input.addEventListener("input", render);
+  for (const { input } of [amount, income]) input.addEventListener("input", render);
   for (const select of [month, year]) select.addEventListener("change", render);
   error.querySelector("button")?.addEventListener("click", () => {
     load(true);
@@ -108,6 +116,7 @@ export function setupInflationCalculator({ save, link }: CalculatorOptions): Cal
       const past = readPast(state);
       amount.write(past.amount);
       choose(past.month);
+      income.write(past.income);
     },
     render,
   };

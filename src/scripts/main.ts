@@ -7,10 +7,10 @@ import { setupTabs } from "./tabs";
 
 const REFRESH_MS = 60_000;
 
-setupTabs();
+const tabs = setupTabs();
 setupDollarChart();
 setupInflationChart();
-const calculator = setupCalculator();
+const calculator = setupCalculator(tabs);
 const retryButton = document.querySelector<HTMLButtonElement>("#rates-retry");
 
 // Last quotes that arrived. A failed refresh keeps the previous ones.

@@ -1,7 +1,20 @@
 import { CURRENCIES, DOLLAR_RATES, type CurrencyCode, type DollarType } from "../data/rates";
 import { convert, usesDollarType, type Step } from "../lib/convert";
-import { currencySymbol, describeEcbRates, formatAmount, formatPesos, parseAmount } from "../lib/format";
+import {
+  currencySymbol,
+  describeEcbRates,
+  formatAmount,
+  formatNumber,
+  formatPesos,
+  parseAmount,
+} from "../lib/format";
+import { readCalculation, writeCalculation } from "../lib/link";
 import type { Rates } from "../lib/rates";
+import { setupCopyLink } from "./copy-link";
+import type { Tabs } from "./tabs";
+
+/** Name of its tab in the URL. */
+const TAB = "calculadora";
 
 const get = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 
@@ -34,8 +47,11 @@ function describeSteps(steps: Step[], dollar: DollarType): string {
   return parts.length > 0 ? `Se usa ${list.format(parts)}.` : "";
 }
 
-/** Wires the calculator form. Call update() whenever new rates arrive. */
-export function setupCalculator() {
+/**
+ * Wires the calculator form. Call update() whenever new rates arrive. What
+ * is chosen stays in the URL, to share it or to find it after a reload.
+ */
+export function setupCalculator(tabs: Tabs) {
   const amount = get<HTMLInputElement>("amount");
   const prefix = get<HTMLElement>("amount-prefix");
   const amountError = get<HTMLElement>("amount-error");
@@ -72,6 +88,7 @@ export function setupCalculator() {
     if (invalid) amount.setAttribute("aria-invalid", "true");
     else amount.removeAttribute("aria-invalid");
     amountError.hidden = !invalid;
+    tabs.setState(TAB, writeCalculation({ amount: value, from: source, to: target, dollar: dollarType }));
 
     if (!rates) return show("Cargando cotizaciones...");
     if (value === null) return show("", invalid ? "" : "Ingresá un monto para convertir.");
@@ -89,6 +106,15 @@ export function setupCalculator() {
     [from.value, to.value] = [to.value, from.value];
     render();
   });
+  tabs.onState(TAB, (state) => {
+    const link = readCalculation(state);
+    amount.value = formatNumber(link.amount);
+    from.value = link.from;
+    to.value = link.to;
+    dollar.value = link.dollar;
+    render();
+  });
+  setupCopyLink("copy-calculation", () => tabs.linkTo(TAB));
   render();
 
   return {

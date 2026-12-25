@@ -1,6 +1,8 @@
 ---
+import CopyLink from "./CopyLink.astro";
 import RateRow from "./RateRow.astro";
 import { CALCULATOR_CURRENCIES, CURRENCIES, DOLLAR_RATES, ECB_CURRENCIES, quoteKey } from "../data/rates";
+import { DEFAULT_CALCULATION as first } from "../lib/link";
 
 const label = "mb-2 block font-semibold";
 const field =
@@ -24,7 +26,7 @@ const note = "text-sm text-gray-600 dark:text-gray-300";
             type="text"
             inputmode="decimal"
             autocomplete="off"
-            value="1"
+            value={first.amount}
             aria-describedby="amount-error"
             class="w-full min-w-0 bg-transparent px-2 py-2 outline-none"
           />
@@ -39,7 +41,7 @@ const note = "text-sm text-gray-600 dark:text-gray-300";
         <select id="from" class={field}>
           {
             CALCULATOR_CURRENCIES.map(({ code, name }) => (
-              <option value={code} selected={code === "USD"}>
+              <option value={code} selected={code === first.from}>
                 {name}
               </option>
             ))
@@ -76,7 +78,7 @@ const note = "text-sm text-gray-600 dark:text-gray-300";
         <select id="to" class={field}>
           {
             CALCULATOR_CURRENCIES.map(({ code, name }) => (
-              <option value={code} selected={code === "ARS"}>
+              <option value={code} selected={code === first.to}>
                 {name}
               </option>
             ))
@@ -87,7 +89,13 @@ const note = "text-sm text-gray-600 dark:text-gray-300";
       <div id="dollar-field">
         <label for="dollar" class={label}>Tipo de dólar</label>
         <select id="dollar" class={field}>
-          {DOLLAR_RATES.map(({ id, name }) => <option value={id}>{name}</option>)}
+          {
+            DOLLAR_RATES.map(({ id, name }) => (
+              <option value={id} selected={id === first.dollar}>
+                {name}
+              </option>
+            ))
+          }
         </select>
       </div>
 
@@ -101,7 +109,8 @@ const note = "text-sm text-gray-600 dark:text-gray-300";
           class="block min-h-10 text-3xl font-bold wrap-anywhere sm:min-h-11 sm:text-4xl data-long:text-2xl sm:data-long:text-3xl"
           >Cargando cotizaciones...</output
         >
-        <p id="rate-used" class:list={["mt-2 min-h-5", note]}></p>
+        <p id="rate-used" class:list={["mt-2 mb-4 min-h-5", note]}></p>
+        <CopyLink id="copy-calculation" />
       </div>
 
       <p class={note}>
@@ -125,7 +134,12 @@ const note = "text-sm text-gray-600 dark:text-gray-300";
           {
             // One row per dollar type; the calculator shows the chosen one.
             DOLLAR_RATES.map(({ id, name }) => (
-              <RateRow title={name} quote={quoteKey("dollar", id)} dollar={id} hidden={id !== "oficial"} />
+              <RateRow
+                title={name}
+                quote={quoteKey("dollar", id)}
+                dollar={id}
+                hidden={id !== first.dollar}
+              />
             ))
           }
           {
@@ -143,7 +157,7 @@ const note = "text-sm text-gray-600 dark:text-gray-300";
                   quote={quoteKey("ecb", code, id)}
                   decimals={decimals}
                   dollar={id}
-                  hidden={id !== "oficial"}
+                  hidden={id !== first.dollar}
                 />
               )),
             )

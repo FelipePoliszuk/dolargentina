@@ -10,6 +10,7 @@ import {
   formatLongMonth,
   formatMonth,
   formatMonthYear,
+  formatNumber,
   formatNumericDay,
   formatPercent,
   formatPerDollar,
@@ -51,6 +52,17 @@ describe("formatAmount", () => {
     expect(plain(formatAmount(0.000608, "USD"))).toBe("US$ 0,000608");
     expect(plain(formatAmount(0.637, "CLP"))).toBe("CLP 0,637");
     expect(plain(formatAmount(0, "USD"))).toBe("US$ 0,00");
+  });
+});
+
+describe("formatNumber", () => {
+  it("keeps every decimal", () => {
+    expect(formatNumber(1500.5)).toBe("1.500,5");
+    expect(formatNumber(0.000001)).toBe("0,000001");
+  });
+
+  it.each([0, 1.125, 1500, 1500.5, 1_234_567.891, 1e21])("writes %d in a way that parseAmount reads", (value) => {
+    expect(parseAmount(formatNumber(value))).toBe(value);
   });
 });
 

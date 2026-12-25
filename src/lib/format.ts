@@ -43,6 +43,10 @@ export function formatAmount(value: number, currency: CurrencyCode): string {
   return new Intl.NumberFormat(LOCALE, options).format(value);
 }
 
+/** A number with every decimal it has, as someone would type it: "1.500,5". */
+export const formatNumber = (value: number): string =>
+  new Intl.NumberFormat(LOCALE, { maximumFractionDigits: 20 }).format(value);
+
 const dateTime = new Intl.DateTimeFormat(LOCALE, {
   timeZone: "America/Argentina/Buenos_Aires",
   hourCycle: "h23",

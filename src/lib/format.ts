@@ -14,10 +14,17 @@ export const formatPesos = (value: number, decimals = 2): string =>
     maximumFractionDigits: decimals,
   }).format(value);
 
-/** Pesos in few letters, for an axis: "$ 500", "$ 200 mil" or "$ 2,5 M". */
+const SHORT_UNITS = [
+  [1e12, "B"],
+  [1e9, "mil M"],
+  [1e6, "M"],
+  [1e3, "mil"],
+] as const;
+
+/** Pesos in few letters, for an axis: "$ 500", "$ 200 mil" or "$ 2,5 M". A "B" is a million millions. */
 export function formatShortPesos(value: number): string {
-  const [divisor, unit] = value >= 1e6 ? [1e6, "\u00a0M"] : value >= 1e3 ? [1e3, "\u00a0mil"] : [1, ""];
-  return `$\u00a0${formatNumber(value / divisor)}${unit}`;
+  const [divisor, unit] = SHORT_UNITS.find(([size]) => value >= size) ?? [1, ""];
+  return `$ ${formatNumber(value / divisor)} ${unit}`.trimEnd().replaceAll(" ", "\u00a0");
 }
 
 // es-AR writes the euro, the real, the pound and the zloty as codes by

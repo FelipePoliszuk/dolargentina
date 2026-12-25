@@ -140,6 +140,7 @@ describe("describeIncome", () => {
     expect(compare(5_000_000, 2_000_000)).toBe(
       "Le ganaste a la inflación: comprás 2,5 veces lo que comprabas en enero de 2020.",
     );
+    expect(compare(2_000_000, 1_000_000)).toContain("comprás 2 veces lo que comprabas");
   });
 
   it("says how much is missing to buy the same", () => {
@@ -178,7 +179,8 @@ describe("formatShortPesos", () => {
     [200_000, "$ 200 mil"],
     [2_500_000, "$ 2,5 M"],
     [40_000_000, "$ 40 M"],
-    [5_000_000_000, "$ 5.000 M"],
+    [60_000_000_000, "$ 60 mil M"],
+    [2_000_000_000_000, "$ 2 B"],
   ])("writes %d in few letters", (value, text) => {
     expect(plain(formatShortPesos(value))).toBe(text);
   });

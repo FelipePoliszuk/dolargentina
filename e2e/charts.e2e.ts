@@ -27,6 +27,7 @@ test("reads the price of another day with the keyboard", async ({ page }) => {
   const dollar = chart(page, "Historial del dólar");
   const slider = dollar.getByRole("slider", { name: "Fecha" });
   await expect(dollar.getByRole("button", { name: /^Blue/ })).toContainText("$ 400,00");
+  await expect(slider).toHaveAttribute("aria-valuetext", /^24 de diciembre de 2026: .*Gobierno: Javier Milei$/);
 
   await slider.press("Home");
   await expect(slider).toHaveAttribute("aria-valuetext", /^24 de diciembre de 2021: .*Gobierno: Alberto Fernández$/);

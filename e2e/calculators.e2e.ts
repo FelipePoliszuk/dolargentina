@@ -8,6 +8,15 @@ const amount = (page: Page) => page.getByRole("textbox", { name: "Cantidad" });
 const choose = (page: Page, field: string, option: string) =>
   page.getByRole("combobox", { name: field, exact: true }).selectOption({ label: option });
 
+test("starts the calculators with a date in January 2020", async ({ page }) => {
+  await page.goto("/#calculadora");
+  for (const name of ["Inflación", "¿Qué convenía?"]) {
+    await page.getByRole("radio", { name }).check({ force: true });
+    await expect(page.getByRole("combobox", { name: "Mes", exact: true })).toHaveValue("0");
+    await expect(page.getByRole("combobox", { name: "Año", exact: true })).toHaveValue("2020");
+  }
+});
+
 test.describe("currencies", () => {
   test("converts with the price of each direction", async ({ page }) => {
     await page.goto("/#calculadora");
@@ -72,10 +81,6 @@ test.describe("investments", () => {
   test("says what was better and compares it with inflation", async ({ page }) => {
     await page.goto("/#calculadora");
     await page.getByRole("radio", { name: "¿Qué convenía?" }).check({ force: true });
-    await amount(page).fill("100.000");
-    await choose(page, "Mes", "Enero");
-    await choose(page, "Año", "2020");
-
     // A thousand dollars, bought at $ 100 and sold at $ 300.
     await expect(page.getByRole("status", { name: "Convenía" })).toHaveText("Dólar blue");
     await expect(page.getByText("Hoy tendrías $ 300.000 y le ganabas a la inflación")).toContainText("$ 250.000");

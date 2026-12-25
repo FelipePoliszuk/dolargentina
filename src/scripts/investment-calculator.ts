@@ -12,7 +12,7 @@ import {
 } from "../lib/format";
 import { fetchDepositRates, fetchDollarHistory, fetchPriceIndex } from "../lib/history";
 import { compareInvestments, type Comparison, type InvestmentData } from "../lib/invest";
-import { FIRST_INVESTED_YEAR, readInvested, writeInvested } from "../lib/link";
+import { DEFAULT_INVESTED, FIRST_INVESTED_YEAR, readInvested, writeInvested } from "../lib/link";
 import { lastMonth, usesDoubtfulData } from "../lib/price-index";
 import { amountField } from "./amount-field";
 import type { Calculator, CalculatorOptions } from "./calculator";
@@ -34,7 +34,7 @@ const formatValue = (value: number, comparison: Comparison) =>
 /** Wires the calculator that compares investments, with its chart. */
 export function setupInvestmentCalculator({ save, link }: CalculatorOptions): Calculator {
   const amount = amountField("invested-amount");
-  const date = monthField("invested", FIRST_INVESTED_YEAR);
+  const date = monthField("invested", FIRST_INVESTED_YEAR, DEFAULT_INVESTED.month);
   const rounding = get("invested-rounding");
   const doubt = get("invested-doubt");
   const estimate = get("invested-estimate");

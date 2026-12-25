@@ -1,7 +1,7 @@
 import { monthStart, type Month } from "../lib/chart";
 import { describeGrowth, describeIncome, formatLongMonthYear, formatPesos } from "../lib/format";
 import { fetchPriceIndex } from "../lib/history";
-import { FIRST_YEAR, readPast, writePast } from "../lib/link";
+import { DEFAULT_PAST, FIRST_YEAR, readPast, writePast } from "../lib/link";
 import { growthByYear, lastMonth, usesDoubtfulData, type PriceIndex } from "../lib/price-index";
 import { amountField } from "./amount-field";
 import type { Calculator, CalculatorOptions } from "./calculator";
@@ -14,7 +14,7 @@ const monthName = (month: Month) => formatLongMonthYear(monthStart(month));
 /** Wires the calculator that takes pesos of another time to pesos of the last month. */
 export function setupInflationCalculator({ save, link }: CalculatorOptions): Calculator {
   const amount = amountField("past-amount");
-  const date = monthField("past", FIRST_YEAR);
+  const date = monthField("past", FIRST_YEAR, DEFAULT_PAST.month);
   const income = amountField("past-income");
   const comparison = get("past-comparison");
   const doubt = get("past-doubt");

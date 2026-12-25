@@ -14,6 +14,12 @@ export const formatPesos = (value: number, decimals = 2): string =>
     maximumFractionDigits: decimals,
   }).format(value);
 
+/** Pesos in few letters, for an axis: "$ 500", "$ 200 mil" or "$ 2,5 M". */
+export function formatShortPesos(value: number): string {
+  const [divisor, unit] = value >= 1e6 ? [1e6, "\u00a0M"] : value >= 1e3 ? [1e3, "\u00a0mil"] : [1, ""];
+  return `$\u00a0${formatNumber(value / divisor)}${unit}`;
+}
+
 // es-AR writes the euro, the real, the pound and the zloty as codes by
 // default; their symbols are unambiguous, so they read better. The other
 // currencies keep "$", "US$" or their code, so no two of them share a symbol.
@@ -118,15 +124,24 @@ const formatTimes = (times: number): string =>
  */
 export function describeIncome(income: number, needed: number, since: string): string {
   const ratio = income / needed;
-  const change = formatPercent(Math.abs(ratio - 1) * 100);
-  // What rounds to zero is a tie.
-  if (change === formatPercent(0)) return `Empataste con la inflación: comprás lo mismo que en ${since}.`;
-  if (ratio < 1) {
-    const missing = formatPesos(needed - income, needed < 1000 ? 2 : 0);
-    return `Perdiste contra la inflación: comprás ${change} menos que en ${since}. Para empatar te faltan ${missing}.`;
+  if (ratio >= 2) {
+    return `Le ganaste a la inflación: comprás ${formatTimes(ratio)} veces lo que comprabas en ${since}.`;
   }
-  const more = ratio < 2 ? `${change} más que` : `${formatTimes(ratio)} veces lo que comprabas`;
-  return `Le ganaste a la inflación: comprás ${more} en ${since}.`;
+  const difference = describeRatio(ratio);
+  const buys = `comprás ${difference} que en ${since}.`;
+  if (difference === SAME) return `Empataste con la inflación: ${buys}`;
+  if (ratio > 1) return `Le ganaste a la inflación: ${buys}`;
+  const missing = formatPesos(needed - income, needed < 1000 ? 2 : 0);
+  return `Perdiste contra la inflación: ${buys} Para empatar te faltan ${missing}.`;
+}
+
+const SAME = "lo mismo";
+
+/** How an amount compares with another: "12,8% menos", "9,0% más" or, if it rounds to zero, "lo mismo". */
+export function describeRatio(ratio: number): string {
+  const change = formatPercent(Math.abs(ratio - 1) * 100);
+  if (change === formatPercent(0)) return SAME;
+  return `${change} ${ratio < 1 ? "menos" : "más"}`;
 }
 
 /** A currency and how many units of it one dollar buys. */

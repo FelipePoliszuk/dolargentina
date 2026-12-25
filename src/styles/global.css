@@ -33,6 +33,9 @@
     --dollar-cripto: #ec4647;
     --dollar-solidario: #6a4ce2;
 
+    /* The time deposit, next to the blue and MEP dollars. */
+    --deposit: #f47230;
+
     /* Days of each government in the charts, by its color in
        src/data/terms.ts. They are pale so the lines stand out over them. */
     --term-gray: #e9ebee;
@@ -56,6 +59,8 @@
     --dollar-mayorista: #e24d8b;
     --dollar-cripto: #eb6263;
     --dollar-solidario: #9887ef;
+
+    --deposit: #e76624;
 
     --term-gray: #323c4c;
     --term-red: #502e2e;

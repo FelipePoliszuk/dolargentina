@@ -9,9 +9,16 @@ export const DOLLAR_HISTORY_URL = "https://api.argentinadatos.com/v1/cotizacione
 export const YEARLY_INFLATION_URL = "https://api.argentinadatos.com/v1/finanzas/indices/inflacionInteranual";
 export const MONTHLY_INFLATION_URL = "https://api.argentinadatos.com/v1/finanzas/indices/inflacion";
 export const COUNTRY_RISK_URL = "https://api.argentinadatos.com/v1/finanzas/indices/riesgo-pais";
+export const DEPOSIT_RATES_URL = "https://api.argentinadatos.com/v1/finanzas/tasas/depositos30Dias";
 
-/** "Venta" price of each day, oldest first, keyed by `casa`: oficial, blue... */
-export type DollarHistory = Map<string, Point[]>;
+/** The price of a dollar type on a day. `value` is the "venta" one: what it costs. */
+export interface DollarPoint extends Point {
+  /** The "compra" price: what someone who sells the dollar gets. */
+  buy?: number;
+}
+
+/** The prices of each day, oldest first, keyed by `casa`: oficial, blue... */
+export type DollarHistory = Map<string, DollarPoint[]>;
 
 /**
  * Days when ArgentinaDatos repeats an old price, first and last included.
@@ -44,13 +51,16 @@ const isPositive = (value: unknown): value is number =>
 
 const byTime = (a: Point, b: Point) => a.time - b.time;
 
-/** Turns [{"casa":"blue","venta":1705,"fecha":"2026-12-23"}, ...] into one series per dollar type. */
+/**
+ * Turns [{"casa":"blue","compra":1685,"venta":1705,"fecha":"2026-12-23"}, ...]
+ * into one series per dollar type.
+ */
 export function parseDollarHistory(data: unknown): DollarHistory {
   const history: DollarHistory = new Map();
-  for (const { casa, fecha, venta } of rows(data)) {
+  for (const { casa, fecha, compra, venta } of rows(data)) {
     if (typeof casa !== "string" || !isDay(fecha) || isStale(casa, fecha) || !isPositive(venta)) continue;
     const points = history.get(casa) ?? [];
-    points.push({ time: Date.parse(fecha), value: venta });
+    points.push({ time: Date.parse(fecha), value: venta, ...(isPositive(compra) && { buy: compra }) });
     history.set(casa, points);
   }
   if (history.size === 0) throw new Error("ArgentinaDatos returned no dollar prices");
@@ -58,12 +68,12 @@ export function parseDollarHistory(data: unknown): DollarHistory {
   return history;
 }
 
-/** Turns [{"valor":791,"fecha":"2026-12-24"}, ...] into a series, in points of the index. */
-export function parseCountryRisk(data: unknown): Point[] {
+/** Turns [{"valor":791,"fecha":"2026-12-24"}, ...] into a series. */
+export function parseSeries(data: unknown): Point[] {
   const points = rows(data).flatMap(({ fecha, valor }) =>
     isDay(fecha) && isPositive(valor) ? [{ time: Date.parse(fecha), value: valor }] : [],
   );
-  if (points.length === 0) throw new Error("ArgentinaDatos returned no country risk");
+  if (points.length === 0) throw new Error("ArgentinaDatos returned an empty series");
   return points.sort(byTime);
 }
 
@@ -130,7 +140,7 @@ async function fetchSeries<T>(
 }
 
 /** Last day with a price of any dollar type. */
-export const lastDay = (history: DollarHistory): number =>
+export const lastDay = (history: ReadonlyMap<string, readonly Point[]>): number =>
   Math.max(...[...history.values()].map((points) => points[points.length - 1].time));
 
 /** The last day that is over in Buenos Aires, at UTC-3. */
@@ -147,12 +157,28 @@ function lastWeekday(): number {
 export const fetchDollarHistory = (options: Options = {}): Promise<DollarHistory> =>
   fetchSeries(DOLLAR_HISTORY_URL, parseDollarHistory, (history) => lastDay(history) >= yesterday(), options);
 
-/** Since 2025 the source adds no values on weekends, when the markets are closed. */
+/**
+ * The country risk of each day, in points of the index. Since 2025 the
+ * source adds no values on weekends, when the markets are closed.
+ */
 export const fetchCountryRisk = (options: Options = {}): Promise<Point[]> =>
   fetchSeries(
     COUNTRY_RISK_URL,
-    parseCountryRisk,
+    parseSeries,
     (points) => points[points.length - 1].time >= lastWeekday(),
+    options,
+  );
+
+/**
+ * What banks pay on average for deposits in pesos of 30 days. It is the
+ * yearly rate, as a fraction: 0.2244 is 22,44%. The Central Bank publishes
+ * it some days later, and a copy that lacks a few of them does as well.
+ */
+export const fetchDepositRates = (options: Options = {}): Promise<Point[]> =>
+  fetchSeries(
+    DEPOSIT_RATES_URL,
+    parseSeries,
+    (points) => points[points.length - 1].time >= yesterday() - 7 * DAY,
     options,
   );
 

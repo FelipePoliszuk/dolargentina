@@ -18,7 +18,7 @@ export interface Plot {
 export interface View {
   canvas: SVGSVGElement;
   plot: Plot;
-  /** The option chosen in the range selector. */
+  /** The option chosen in the range selector, or "all" if the chart has none. */
   range: string;
   /** Whether the logarithmic scale is on. */
   log: boolean;
@@ -51,7 +51,7 @@ interface Options<Data> {
   draw: (data: Data, view: View) => Cursor | null;
   /** The same data as `draw`, for the table under the chart. */
   table: (data: Data, range: string) => Table;
-  /** Whether the whole range needs the note that suggests another scale. It does if left out. */
+  /** Whether the whole range needs the note that suggests another scale, if the chart has one. It does if left out. */
   hidesSmallValues?: () => boolean;
   /** Called when the data could not be loaded. */
   onError: () => void;
@@ -87,7 +87,7 @@ export function setupChartCard<Data>({
   let cursor: Cursor | null = null;
   let position = 0;
 
-  const range = () => find<HTMLInputElement>("[data-range]:checked").value;
+  const range = () => card.querySelector<HTMLInputElement>("[data-range]:checked")?.value ?? "all";
 
   const moveTo = (next: number) => {
     if (!cursor) return;

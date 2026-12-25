@@ -1,0 +1,86 @@
+---
+import AmountField from "./AmountField.astro";
+import ChartPlot from "./ChartPlot.astro";
+import Checkbox from "./Checkbox.astro";
+import DoubtNote from "./DoubtNote.astro";
+import MonthField from "./MonthField.astro";
+import Result from "./Result.astro";
+import ValueSkeleton from "./ValueSkeleton.astro";
+import { INVESTMENTS } from "../data/investments";
+import { DEFAULT_INVESTED } from "../lib/link";
+
+const note = "text-sm text-pretty text-gray-600 dark:text-gray-300";
+---
+
+<div class="space-y-5 py-3 sm:px-5">
+  <p class="text-pretty text-gray-600 dark:text-gray-300">
+    Cuánto tendrías hoy si hubieras puesto tus pesos en un plazo fijo o en dólares, y cuánto hace falta para empatarle a
+    la inflación.
+  </p>
+
+  <AmountField id="invested-amount" value={DEFAULT_INVESTED.amount} prefix="$" />
+
+  <MonthField id="invested" month={DEFAULT_INVESTED.month % 12} />
+
+  <Result
+    id="invested-result"
+    label="Convenía"
+    fields="invested-amount invested-month invested-year"
+    loading="Cargando los datos..."
+  >
+    <p id="invested-rounding" class:list={["mb-4", note]} hidden></p>
+    <DoubtNote id="invested-doubt">harían falta más pesos para empatarle</DoubtNote>
+  </Result>
+</div>
+
+<div id="invested-chart" class="min-w-0 sm:px-5 md:col-start-2 md:row-span-2 md:row-start-1 md:px-0 md:pt-3">
+  <p id="invested-day" class="min-h-6 font-medium"><ValueSkeleton class="w-40" /></p>
+  <dl class="mt-2 grid grid-cols-2 gap-1.5 sm:gap-2">
+    {
+      INVESTMENTS.map(({ id, name, color }) => (
+        <div class="rounded-lg bg-gray-100 px-2.5 py-1.5 dark:bg-gray-700" data-investment={id}>
+          <dt class="flex items-center gap-2 text-sm font-medium text-gray-600 dark:text-gray-300">
+            <span
+              class="h-1 w-4 shrink-0 rounded-full forced-color-adjust-none"
+              style={`background: ${color}`}
+            />
+            {name}
+          </dt>
+          <dd class="font-bold wrap-anywhere">
+            <ValueSkeleton class="w-20" />
+          </dd>
+          <dd class="min-h-5 text-sm text-gray-600 dark:text-gray-300" />
+        </div>
+      ))
+    }
+  </dl>
+
+  <div class="mt-4 flex flex-wrap items-center gap-x-6 gap-y-3">
+    <Checkbox data-log>Escala logarítmica</Checkbox>
+    <Checkbox data-terms checked>Presidentes</Checkbox>
+  </div>
+
+  <ChartPlot
+    title="¿Qué convenía?"
+    cursor="Fecha"
+    empty="Elegí un monto y una fecha para ver el gráfico."
+    logNote="En esta escala, la misma altura es siempre el mismo aumento en porcentaje."
+  />
+</div>
+
+{/* On phones it goes after the chart. */}
+<div class:list={["space-y-3 sm:px-5", note]}>
+  <p>
+    El plazo fijo es a 30 días y se renueva con los intereses, a la tasa promedio que pagaban los bancos en ese
+    momento. Los dólares se compran el 15 del mes que elijas y se venden hoy.
+  </p>
+  <p id="invested-estimate" hidden></p>
+  <p>
+    Es una cuenta con precios que ya pasaron, no una recomendación. Datos de <a
+      class="underline underline-offset-2 hover:text-gray-900 dark:hover:text-white"
+      target="_blank"
+      rel="noopener noreferrer"
+      href="https://argentinadatos.com">ArgentinaDatos</a
+    >.
+  </p>
+</div>

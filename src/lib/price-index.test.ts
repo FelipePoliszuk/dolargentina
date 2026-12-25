@@ -6,6 +6,7 @@ import {
   growthByYear,
   lastMonth,
   levelAt,
+  projectIndex,
   usesDoubtfulData,
   type PriceIndex,
 } from "./price-index";
@@ -95,6 +96,28 @@ describe("levelAt", () => {
   it("has no level before the first one", () => {
     expect(levelAt(index, Date.UTC(2026, 0, 1))).toBeUndefined();
     expect(levelAt(index, Date.UTC(2020, 0, 1))).toBeUndefined();
+  });
+});
+
+describe("projectIndex", () => {
+  it("goes on at the pace of the last month until the day", () => {
+    // Prices went up by half in March, and each later month does the same.
+    const longer = projectIndex(index, Date.UTC(2026, 4, 20));
+    expect(longer.first).toBe(index.first);
+    expect(longer.levels).toEqual([1, 2, 3, 4.5, 6.75, 10.125]);
+    const [middle, later] = [Date.UTC(2026, 4, 16, 12), Date.UTC(2026, 4, 20)].map((time) => levelAt(longer, time) ?? 0);
+    expect(middle).toBeCloseTo(6.75);
+    expect(later).toBeGreaterThan(middle);
+  });
+
+  it("does not change the days that already have a level", () => {
+    const longer = projectIndex(index, Date.UTC(2026, 3, 1));
+    for (const time of [JANUARY, FEBRUARY, MARCH]) expect(levelAt(longer, time)).toBe(levelAt(index, time));
+  });
+
+  it("stays the same with nothing to project", () => {
+    expect(projectIndex(index, FEBRUARY)).toEqual(index);
+    expect(projectIndex({ first: month(2026, 1), levels: [1] }, FEBRUARY).levels).toEqual([1, 1, 1]);
   });
 });
 

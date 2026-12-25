@@ -2,9 +2,17 @@ import { DAY, linePath, priceAxis, scale, timeTicks, valueAt, type Point } from 
 import type { Cursor, View } from "./chart-card";
 import { bottomLabels, placeTicks, svg, valueGrid } from "./svg";
 
+export interface Line {
+  color: string;
+  /** At least one, and all of them inside the chart. */
+  points: readonly Point[];
+  /** For values that are an estimate. */
+  dashed?: boolean;
+}
+
 interface Options {
-  /** The first ones end up on top. Each one needs a point between `start` and `end`, and none outside. */
-  lines: readonly { color: string; points: readonly Point[] }[];
+  /** The first ones end up on top. */
+  lines: readonly Line[];
   /** First and last day of the chart. */
   start: number;
   end: number;
@@ -32,10 +40,11 @@ export function drawLines(
   const x = scale([start, end], [plot.left, plot.right]);
   const ticks = timeTicks(start, end, Math.min(16, Math.floor((plot.right - plot.left) / 52)));
 
-  const paths = lines.map(({ color, points }) =>
+  const paths = lines.map(({ color, points, dashed = false }) =>
     svg("path", {
       d: linePath(points, x, axis.y),
       style: `stroke: ${color}`,
+      "stroke-dasharray": dashed ? "1 5" : "none",
       class: "fill-none stroke-2 transition-opacity [stroke-linecap:round] [stroke-linejoin:round]",
     }),
   );

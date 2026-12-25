@@ -1,0 +1,17 @@
+---
+// Shown when a calculation goes through the inflation of 2007 to 2015.
+interface Props {
+  id: string;
+}
+
+const { id } = Astro.props;
+---
+
+<p id={id} class="mb-4 text-sm text-pretty text-gray-600 dark:text-gray-300" hidden>
+  La cuenta incluye datos de 2007 a 2015, que el INDEC <a
+    class="underline underline-offset-2 hover:text-gray-900 dark:hover:text-white"
+    target="_blank"
+    rel="noopener noreferrer"
+    href="https://www.indec.gob.ar/uploads/informesdeprensa/EPH_cont_4trim16.pdf">pide tomar con reservas</a
+  >. Si la inflación real fue mayor, <slot />.
+</p>

@@ -4,6 +4,7 @@ import {
   describeEcbRates,
   describeGrowth,
   describeIncome,
+  describeRatio,
   formatAmount,
   formatDateTime,
   formatDay,
@@ -18,6 +19,7 @@ import {
   formatPercent,
   formatPerDollar,
   formatPesos,
+  formatShortPesos,
   parseAmount,
 } from "./format";
 
@@ -152,6 +154,33 @@ describe("describeIncome", () => {
     expect(compare(1_835_620, 1_835_620)).toBe(tie);
     expect(compare(1_835_000, 1_835_620)).toBe(tie);
     expect(compare(1_834_000, 1_835_620)).toContain("comprás 0,1% menos");
+  });
+});
+
+describe("describeRatio", () => {
+  it.each([
+    [0.515, "48,5% menos"],
+    [1.04, "4,0% más"],
+    [2.5, "150,0% más"],
+    [1.0004, "lo mismo"],
+    [0.9996, "lo mismo"],
+  ])("compares two amounts whose ratio is %d", (ratio, text) => {
+    expect(plain(describeRatio(ratio))).toBe(text);
+  });
+});
+
+describe("formatShortPesos", () => {
+  it.each([
+    [0, "$ 0"],
+    [0.5, "$ 0,5"],
+    [800, "$ 800"],
+    [1500, "$ 1,5 mil"],
+    [200_000, "$ 200 mil"],
+    [2_500_000, "$ 2,5 M"],
+    [40_000_000, "$ 40 M"],
+    [5_000_000_000, "$ 5.000 M"],
+  ])("writes %d in few letters", (value, text) => {
+    expect(plain(formatShortPesos(value))).toBe(text);
   });
 });
 

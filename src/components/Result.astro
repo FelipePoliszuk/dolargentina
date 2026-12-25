@@ -9,13 +9,15 @@ interface Props {
   fields: string;
   /** Shown until the data arrives. */
   loading: string;
+  /** What the result is. */
+  label?: string;
 }
 
-const { id, fields, loading } = Astro.props;
+const { id, fields, loading, label = "Equivale a" } = Astro.props;
 ---
 
 <div class="border-t border-gray-200 pt-5 dark:border-gray-700">
-  <span id={`${id}-label`} class="font-semibold">Equivale a</span>
+  <span id={`${id}-label`} class="font-semibold">{label}</span>
   <output
     id={id}
     for={fields}

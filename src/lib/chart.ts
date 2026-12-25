@@ -249,11 +249,8 @@ export function barPath(x: number, width: number, base: number, end: number): st
   );
 }
 
-/**
- * Value of a series on a day. A missing weekend takes the value from
- * before it, as the line does. Outside the line there is no value.
- */
-export function valueAt(points: readonly Point[], time: number): number | undefined {
+/** How many points of a series there are until a day, included. */
+function countUntil(points: readonly Point[], time: number): number {
   // Binary search for the first point after `time`.
   let next = 0;
   let end = points.length;
@@ -262,6 +259,19 @@ export function valueAt(points: readonly Point[], time: number): number | undefi
     if (points[middle].time <= time) next = middle + 1;
     else end = middle;
   }
+  return next;
+}
+
+/** The last point of a series until a day, no matter how old it is. */
+export const lastPoint = (points: readonly Point[], time: number): Point | undefined =>
+  points[countUntil(points, time) - 1];
+
+/**
+ * Value of a series on a day. A missing weekend takes the value from
+ * before it, as the line does. Outside the line there is no value.
+ */
+export function valueAt(points: readonly Point[], time: number): number | undefined {
+  const next = countUntil(points, time);
   const [before, after] = [points[next - 1], points[next]];
   if (!before) return undefined;
   if (before.time === time) return before.value;

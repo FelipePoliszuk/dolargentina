@@ -1,24 +1,26 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   COUNTRY_RISK_URL,
+  DEPOSIT_RATES_URL,
   DOLLAR_HISTORY_URL,
   MONTHLY_INFLATION_URL,
   YEARLY_INFLATION_URL,
   fetchCountryRisk,
+  fetchDepositRates,
   fetchDollarHistory,
   fetchMonthlyInflation,
   fetchPriceIndex,
   fetchYearlyInflation,
   lastDay,
-  parseCountryRisk,
   parseDollarHistory,
   parseMonthlyInflation,
+  parseSeries,
   parseYearlyInflation,
 } from "./history";
 import { monthOf } from "./chart";
 import { lastMonth } from "./price-index";
 
-const price = (casa: string, fecha: string, venta: unknown) => ({ casa, compra: 1, venta, fecha });
+const price = (casa: string, fecha: string, venta: unknown, compra: unknown = 1) => ({ casa, compra, venta, fecha });
 
 describe("parseDollarHistory", () => {
   it("makes one series per dollar type, oldest first", () => {
@@ -29,8 +31,18 @@ describe("parseDollarHistory", () => {
     ]);
     expect([...history.keys()]).toEqual(["blue", "oficial"]);
     expect(history.get("blue")).toEqual([
-      { time: Date.UTC(2026, 11, 22), value: 1700 },
-      { time: Date.UTC(2026, 11, 23), value: 1705 },
+      { time: Date.UTC(2026, 11, 22), value: 1700, buy: 1 },
+      { time: Date.UTC(2026, 11, 23), value: 1705, buy: 1 },
+    ]);
+  });
+
+  it("keeps the days without a usable buying price", () => {
+    const days = [1685, null, 0, "1685"].map((compra, i) => price("blue", `2026-12-0${i + 1}`, 1705, compra));
+    expect(parseDollarHistory(days).get("blue")?.map(({ value, buy }) => [value, buy])).toEqual([
+      [1705, 1685],
+      [1705, undefined],
+      [1705, undefined],
+      [1705, undefined],
     ]);
   });
 
@@ -64,9 +76,9 @@ describe("parseDollarHistory", () => {
   });
 });
 
-describe("parseCountryRisk", () => {
+describe("parseSeries", () => {
   it("makes a series, oldest first, with the usable rows", () => {
-    const points = parseCountryRisk([
+    const points = parseSeries([
       { valor: 791, fecha: "2026-12-24" },
       { valor: 0, fecha: "2026-12-23" },
       { valor: "793", fecha: "2026-12-22" },
@@ -81,7 +93,7 @@ describe("parseCountryRisk", () => {
   });
 
   it.each([null, {}, [], [{ fecha: "2026-12-24" }]])("rejects %j", (data) => {
-    expect(() => parseCountryRisk(data)).toThrow("ArgentinaDatos");
+    expect(() => parseSeries(data)).toThrow("ArgentinaDatos");
   });
 });
 
@@ -228,6 +240,17 @@ describe("fetching the series", () => {
 
     const old = server(risk("2026-12-16"), risk(last));
     expect(await fetchCountryRisk({ fetchFn: old.fetchFn })).toEqual([{ time: Date.parse(last), value: 791 }]);
+    expect(old.requests.map(({ cache }) => cache)).toEqual(["force-cache", "default"]);
+  });
+
+  it("takes the deposit rates of the last days as good, even if some are missing", async () => {
+    const rates = (day: string) => [{ fecha: day, valor: 0.2244 }];
+    const recent = server(rates("2026-12-16"));
+    await fetchDepositRates({ fetchFn: recent.fetchFn });
+    expect(recent.requests).toEqual([{ url: DEPOSIT_RATES_URL, cache: "force-cache" }]);
+
+    const old = server(rates("2026-12-15"), rates("2026-12-22"));
+    expect(await fetchDepositRates({ fetchFn: old.fetchFn })).toEqual([{ time: Date.UTC(2026, 11, 22), value: 0.2244 }]);
     expect(old.requests.map(({ cache }) => cache)).toEqual(["force-cache", "default"]);
   });
 

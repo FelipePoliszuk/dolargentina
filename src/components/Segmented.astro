@@ -1,0 +1,33 @@
+---
+// A few options in a row, to choose one. They are radio buttons, so the arrow
+// keys go through them. The attributes, such as data-range, go to each one.
+interface Props {
+  name: string;
+  /** What is being chosen, for screen readers. */
+  legend: string;
+  /** Phones show `short` when there is one. */
+  options: { value: string; label: string; short?: string }[];
+  /** The option chosen at first. */
+  value: string;
+  [attribute: `data-${string}`]: boolean;
+}
+
+const { name, legend, options, value: first, ...attributes } = Astro.props;
+---
+
+<fieldset class="flex w-fit gap-1 rounded-xl bg-gray-100 p-1 dark:bg-gray-700">
+  <legend class="sr-only">{legend}</legend>
+  {
+    options.map(({ value, label, short }) => (
+      <label class="relative cursor-pointer rounded-lg px-2.5 py-1.5 text-sm font-medium transition-colors not-has-checked:hover:bg-gray-200 has-checked:bg-gray-900 has-checked:text-white has-focus-visible:outline-2 has-focus-visible:outline-offset-2 sm:px-3 dark:not-has-checked:hover:bg-gray-600 dark:has-checked:bg-gray-100 dark:has-checked:text-gray-900">
+        <input type="radio" name={name} value={value} checked={value === first} class="sr-only" {...attributes} />
+        {short && (
+          <span class="sm:hidden" aria-hidden="true">
+            {short}
+          </span>
+        )}
+        <span class:list={[short && "max-sm:sr-only"]}>{label}</span>
+      </label>
+    ))
+  }
+</fieldset>

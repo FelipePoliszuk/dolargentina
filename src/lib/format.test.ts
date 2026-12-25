@@ -1,15 +1,18 @@
 import { describe, expect, it } from "vitest";
 import {
   currencySymbol,
-  describeEcbRate,
+  describeEcbRates,
+  describeGrowth,
   formatAmount,
   formatDateTime,
   formatDay,
   formatDayMonth,
   formatLongDay,
   formatLongMonth,
+  formatLongMonthYear,
   formatMonth,
   formatMonthYear,
+  formatNumber,
   formatNumericDay,
   formatPercent,
   formatPerDollar,
@@ -43,6 +46,7 @@ describe("formatAmount", () => {
     expect(plain(formatAmount(5.79, "BRL"))).toBe("R$ 5,79");
     expect(plain(formatAmount(41.44, "UYU"))).toBe("UYU 41,44");
     expect(plain(formatAmount(637.4, "CLP"))).toBe("CLP 637");
+    expect(plain(formatAmount(78.28, "GBP"))).toBe("£ 78,28");
     expect(plain(formatAmount(411.91, "PLN"))).toBe("zł 411,91");
   });
 
@@ -53,10 +57,21 @@ describe("formatAmount", () => {
   });
 });
 
+describe("formatNumber", () => {
+  it("keeps every decimal", () => {
+    expect(formatNumber(1500.5)).toBe("1.500,5");
+    expect(formatNumber(0.000001)).toBe("0,000001");
+  });
+
+  it.each([0, 1.125, 1500, 1500.5, 1_234_567.891, 1e21])("writes %d in a way that parseAmount reads", (value) => {
+    expect(parseAmount(formatNumber(value))).toBe(value);
+  });
+});
+
 describe("currencySymbol", () => {
   it("returns the symbol that formatAmount uses", () => {
-    const codes = ["ARS", "USD", "EUR", "BRL", "UYU", "CLP", "PLN"] as const;
-    expect(codes.map(currencySymbol)).toEqual(["$", "US$", "€", "R$", "UYU", "CLP", "zł"]);
+    const codes = ["ARS", "USD", "EUR", "BRL", "UYU", "CLP", "GBP", "PLN"] as const;
+    expect(codes.map(currencySymbol)).toEqual(["$", "US$", "€", "R$", "UYU", "CLP", "£", "zł"]);
   });
 });
 
@@ -81,6 +96,7 @@ describe("the dates of the charts", () => {
     expect(formatNumericDay(time)).toBe("23/12/2026");
     expect(formatDayMonth(time)).toBe("23 dic");
     expect(formatMonthYear(time)).toBe("dic 2026");
+    expect(formatLongMonthYear(time)).toBe("diciembre de 2026");
     expect(formatMonth(time)).toBe("dic");
     expect(formatLongMonth(time)).toBe("diciembre");
   });
@@ -98,21 +114,45 @@ describe("formatPercent", () => {
   });
 });
 
-describe("formatPerDollar", () => {
-  it("shows what one dollar buys, with four decimals", () => {
-    expect(plain(formatPerDollar(4.1191, "PLN"))).toBe("US$ 1 = zł 4,1191");
+describe("describeGrowth", () => {
+  it.each([
+    [1.319, "subieron 31,9%"],
+    [1, "subieron 0,0%"],
+    [0.997, "bajaron 0,3%"],
+    [1.99, "subieron 99,0%"],
+    [2, "se multiplicaron por 2"],
+    [44.609, "se multiplicaron por 44,6"],
+    [201.71, "se multiplicaron por 202"],
+    [4912.4, "se multiplicaron por 4.912"],
+  ])("says what prices did when they multiplied by %d", (growth, text) => {
+    expect(plain(describeGrowth(growth))).toBe(text);
   });
 });
 
-describe("describeEcbRate", () => {
+describe("formatPerDollar", () => {
+  it("shows what one dollar buys, with four decimals", () => {
+    expect(plain(formatPerDollar([["PLN", 4.1191]]))).toBe("US$ 1 = zł 4,1191");
+  });
+
+  it("can show several currencies", () => {
+    const rates = [["GBP", 0.78278], ["PLN", 4.1368]] as const;
+    expect(plain(formatPerDollar(rates))).toBe("US$ 1 = £ 0,7828 = zł 4,1368");
+  });
+
+  it("never breaks in two lines", () => {
+    expect(formatPerDollar([["GBP", 0.5]])).toBe("US$\u00a01\u00a0=\u00a0£\u00a00,5000");
+  });
+});
+
+describe("describeEcbRates", () => {
   it("names the ECB, the day and the rate", () => {
-    expect(plain(describeEcbRate(4.1191, "PLN", "2026-12-04"))).toBe(
+    expect(plain(describeEcbRates([["PLN", 4.1191]], "2026-12-04"))).toBe(
       "el cambio del Banco Central Europeo del 4 de diciembre (US$ 1 = zł 4,1191)",
     );
   });
 
   it("leaves out the day when it is unknown", () => {
-    expect(plain(describeEcbRate(4.1191, "PLN", null))).toBe(
+    expect(plain(describeEcbRates([["PLN", 4.1191]], null))).toBe(
       "el cambio del Banco Central Europeo (US$ 1 = zł 4,1191)",
     );
   });

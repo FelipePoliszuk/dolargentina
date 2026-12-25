@@ -1,0 +1,37 @@
+---
+import { formatNumber } from "../lib/format";
+
+// Text field for an amount of money. Its script is src/scripts/amount-field.ts.
+interface Props {
+  id: string;
+  /** The amount at first. */
+  value: number;
+  /** Symbol of the currency. */
+  prefix: string;
+}
+
+const { id, value, prefix } = Astro.props;
+---
+
+<div>
+  <label for={id} class="mb-2 block font-semibold">Cantidad</label>
+  <div
+    class="flex items-center rounded-lg border border-gray-500 bg-white focus-within:outline-2 focus-within:outline-offset-2 has-[[aria-invalid=true]]:border-red-700 dark:border-gray-400 dark:bg-gray-800 dark:has-[[aria-invalid=true]]:border-red-300"
+  >
+    <span id={`${id}-prefix`} class="pl-3 font-semibold text-gray-500 dark:text-gray-300" aria-hidden="true"
+      >{prefix}</span
+    >
+    <input
+      id={id}
+      type="text"
+      inputmode="decimal"
+      autocomplete="off"
+      value={formatNumber(value)}
+      aria-describedby={`${id}-error`}
+      class="w-full min-w-0 bg-transparent px-2 py-2 outline-none"
+    />
+  </div>
+  <p id={`${id}-error`} class="mt-1 text-sm text-red-700 dark:text-red-300" hidden>
+    Ingresá un número mayor o igual a cero, por ejemplo 1.500,50.
+  </p>
+</div>

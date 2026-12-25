@@ -1,93 +1,59 @@
-import { CURRENCIES, DOLLAR_RATES, type CurrencyCode, type DollarType } from "../data/rates";
-import { convert, usesDollarType, type Step } from "../lib/convert";
-import { currencySymbol, describeEcbRate, formatAmount, formatPesos, parseAmount } from "../lib/format";
-import type { Rates } from "../lib/rates";
+import { isPastLink } from "../lib/link";
+import { setupCurrencyCalculator } from "./currency-calculator";
+import { get } from "./dom";
+import { setupInflationCalculator } from "./inflation-calculator";
+import type { Tabs } from "./tabs";
 
-const get = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
+/** Name of its tab in the URL. */
+const TAB = "calculadora";
 
-/** "a", "a y b", "a, b y c". */
-const list = new Intl.ListFormat("es", { type: "conjunction" });
-
-/** "la compra del dólar blue ($ 1.640,00)", for the line under the result. */
-function describeStep(step: Step, dollar: DollarType): string {
-  if (step.kind === "ecb") return describeEcbRate(step.perDollar, step.currency, step.date);
-  const { currency, side, price } = step;
-  const currencyData = CURRENCIES.find(({ id }) => id === currency);
-  const name =
-    currency === "USD"
-      ? DOLLAR_RATES.find(({ id }) => id === dollar)?.name
-      : currencyData?.name;
-  const sideName = side === "buy" ? "compra" : "venta";
-  // Names start with a capital for titles: "Dólar MEP" reads "dólar MEP" here.
-  const inText = name ? name[0].toLowerCase() + name.slice(1) : currency;
-  return `la ${sideName} del ${inText} (${formatPesos(price, currencyData?.decimals ?? 2)})`;
+/** What each calculator needs from the tab. */
+export interface CalculatorOptions {
+  /** Keeps in the URL what was chosen, to share it or to find it after a reload. */
+  save: (state: string) => void;
+  /** Link to what was chosen. */
+  link: () => string;
 }
 
-/** Wires the calculator form. Call update() whenever new rates arrive. */
-export function setupCalculator() {
-  const amount = get<HTMLInputElement>("amount");
-  const prefix = get<HTMLElement>("amount-prefix");
-  const amountError = get<HTMLElement>("amount-error");
-  const from = get<HTMLSelectElement>("from");
-  const to = get<HTMLSelectElement>("to");
-  const dollar = get<HTMLSelectElement>("dollar");
-  const dollarField = get<HTMLElement>("dollar-field");
-  const result = get<HTMLOutputElement>("result");
-  const rateUsed = get<HTMLElement>("rate-used");
-  const dollarRows = document.querySelectorAll<HTMLElement>("[data-dollar]");
-  let rates: Rates | null = null;
+export interface Calculator {
+  /** Takes what a link says. */
+  apply(state: string): void;
+  /** Shows the result of what was chosen. */
+  render(): void;
+}
 
-  const show = (value: string, detail = "") => {
-    result.textContent = value;
-    // Long amounts use a smaller font so they fit on one line on phones.
-    result.toggleAttribute("data-long", value.length > 13);
-    rateUsed.textContent = detail;
-  };
+/** Wires the tab with the two calculators, which share its place in the URL. */
+export function setupCalculator(tabs: Tabs) {
+  const modes = [...document.querySelectorAll<HTMLInputElement>("[data-calculator]")];
+  const mode = () => modes.find(({ checked }) => checked)?.value;
 
-  const render = () => {
-    const source = from.value as CurrencyCode;
-    const target = to.value as CurrencyCode;
-    const dollarType = dollar.value as DollarType;
-
-    prefix.textContent = currencySymbol(source);
-    // The dollar type matters only when a conversion buys or sells dollars
-    // for pesos, which includes the zloty: it goes through the dollar.
-    dollarField.hidden = !usesDollarType(source, target);
-    for (const row of dollarRows) row.hidden = row.dataset.dollar !== dollarType;
-
-    const text = amount.value.trim();
-    const value = parseAmount(text);
-    const invalid = text !== "" && value === null;
-    if (invalid) amount.setAttribute("aria-invalid", "true");
-    else amount.removeAttribute("aria-invalid");
-    amountError.hidden = !invalid;
-
-    if (!rates) return show("Cargando cotizaciones...");
-    if (value === null) return show("", invalid ? "" : "Ingresá un monto para convertir.");
-
-    const conversion = convert(value, source, target, rates, dollarType);
-    if (!conversion) {
-      return show("Conversión no disponible", "Falta una de las cotizaciones que necesita.");
-    }
-    const steps = conversion.steps.map((step) => describeStep(step, dollarType));
-    show(
-      formatAmount(conversion.value, target),
-      steps.length > 0 ? `Se usa ${list.format(steps)}.` : "",
-    );
-  };
-
-  amount.addEventListener("input", render);
-  for (const select of [from, to, dollar]) select.addEventListener("change", render);
-  get<HTMLButtonElement>("swap").addEventListener("click", () => {
-    [from.value, to.value] = [to.value, from.value];
-    render();
-  });
-  render();
-
-  return {
-    update(next: Rates) {
-      rates = next;
-      render();
+  // The prices of the currencies arrive every minute, also while the other
+  // calculator is open. The URL belongs to the one that is open.
+  const optionsFor = (name: string): CalculatorOptions => ({
+    save: (state) => {
+      if (mode() === name) tabs.setState(TAB, state);
     },
+    link: () => tabs.linkTo(TAB),
+  });
+  const currencies = setupCurrencyCalculator(optionsFor("monedas"));
+  const calculators = new Map<string, Calculator>([
+    ["monedas", currencies],
+    ["inflacion", setupInflationCalculator(optionsFor("inflacion"))],
+  ]);
+
+  const open = () => {
+    for (const { value, checked } of modes) get(`calculator-${value}`).hidden = !checked;
+    calculators.get(mode() ?? "")?.render();
   };
+  for (const input of modes) input.addEventListener("change", open);
+
+  // The first time it also clears what some browsers keep after a reload.
+  tabs.onState(TAB, (state) => {
+    const next = isPastLink(state) ? "inflacion" : "monedas";
+    for (const input of modes) input.checked = input.value === next;
+    calculators.get(next)?.apply(state);
+    open();
+  });
+
+  return { update: currencies.update };
 }

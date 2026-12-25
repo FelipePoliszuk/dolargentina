@@ -1,4 +1,4 @@
-// What both chart cards share: they ask for their data when they are first
+// What the chart cards share: they ask for their data when they are first
 // seen, draw again when something changes, and let the reader move along
 // the chart with the pointer or the keyboard. See ChartCard.astro.
 
@@ -36,11 +36,20 @@ interface Options<Data> {
   draw: (data: Data, view: View) => Cursor | null;
   /** The same data as `draw`, for the table under the chart. */
   table: (data: Data, range: string) => Table;
+  /** Whether the whole range needs the note that suggests another scale. It does if left out. */
+  hidesSmallValues?: () => boolean;
   /** Called when the data could not be loaded. */
   onError: () => void;
 }
 
-export function setupChartCard<Data>({ id, load, draw, table, onError }: Options<Data>) {
+export function setupChartCard<Data>({
+  id,
+  load,
+  draw,
+  table,
+  hidesSmallValues = () => true,
+  onError,
+}: Options<Data>) {
   const card = document.getElementById(id);
   if (!card) return { render: () => {} };
 
@@ -94,7 +103,7 @@ export function setupChartCard<Data>({ id, load, draw, table, onError }: Options
     const { clientWidth: width, clientHeight: height } = plot;
     if (data === null || width === 0) return;
     logNote.hidden = !log.checked;
-    allNote.hidden = log.checked || range() !== "all";
+    allNote.hidden = log.checked || range() !== "all" || !hidesSmallValues();
     canvas.replaceChildren();
     cursor = draw(data, { canvas, width, height, range: range(), log: log.checked });
     empty.hidden = cursor !== null;

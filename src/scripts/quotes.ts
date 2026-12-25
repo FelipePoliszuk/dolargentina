@@ -1,5 +1,5 @@
-import type { CurrencyCode } from "../data/rates";
-import { describeEcbRate, formatDateTime, formatPesos } from "../lib/format";
+import { ECB_CURRENCIES } from "../data/rates";
+import { describeEcbRates, formatDateTime, formatPesos, type PerDollar } from "../lib/format";
 import { latestUpdate, quoteByKey, type Rates } from "../lib/rates";
 
 /**
@@ -23,14 +23,15 @@ export function renderQuotes(rates: Rates) {
       value == null ? "Sin datos" : formatPesos(value, Number(element.dataset.decimals ?? 2));
   }
 
-  // The notes that say where the price of an ECB currency comes from. Until
-  // its rate arrives they keep their generic text.
-  for (const element of document.querySelectorAll<HTMLElement>("[data-ecb-rate]")) {
-    const currency = element.dataset.ecbRate as CurrencyCode;
-    const perDollar = rates.ecb?.perDollar.get(currency);
-    if (rates.ecb && perDollar !== undefined) {
-      element.textContent = describeEcbRate(perDollar, currency, rates.ecb.date);
-    }
+  // The note that says where the price of the ECB currencies comes from.
+  // Until their rates arrive it keeps its generic text.
+  const note = document.getElementById("ecb-rates");
+  const ecbRates = ECB_CURRENCIES.flatMap(({ id }): PerDollar[] => {
+    const perDollar = rates.ecb?.perDollar.get(id);
+    return perDollar === undefined ? [] : [[id, perDollar]];
+  });
+  if (note && rates.ecb && ecbRates.length > 0) {
+    note.textContent = describeEcbRates(ecbRates, rates.ecb.date);
   }
 
   // The time DolarAPI last updated a quote, not the time of this request:

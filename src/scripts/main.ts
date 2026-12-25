@@ -3,14 +3,16 @@ import { setupCalculator } from "./calculator";
 import { setupDollarChart } from "./dollar-chart";
 import { setupInflationChart } from "./inflation-chart";
 import { renderQuotes, renderStatus } from "./quotes";
+import { setupRiskChart } from "./risk-chart";
 import { setupTabs } from "./tabs";
 
 const REFRESH_MS = 60_000;
 
-setupTabs();
+const tabs = setupTabs();
 setupDollarChart();
 setupInflationChart();
-const calculator = setupCalculator();
+setupRiskChart();
+const calculator = setupCalculator(tabs);
 const retryButton = document.querySelector<HTMLButtonElement>("#rates-retry");
 
 // Last quotes that arrived. A failed refresh keeps the previous ones.

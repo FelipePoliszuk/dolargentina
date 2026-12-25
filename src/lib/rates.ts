@@ -25,7 +25,7 @@ export type QuoteMap = Map<string, Quote>;
 export interface EcbRates {
   /** Business day the ECB published the rates, as "2026-12-04". */
   date: string | null;
-  /** Keyed by ISO code: PLN... Always greater than zero. */
+  /** Keyed by ISO code: GBP, PLN... Always greater than zero. */
   perDollar: Map<string, number>;
 }
 

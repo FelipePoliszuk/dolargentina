@@ -14,7 +14,13 @@ const rates: Rates = {
     ["EUR", quote(1743.54, 1757.33)],
     ["BRL", quote(0, 284.27)],
   ]),
-  ecb: { date: "2026-12-04", perDollar: new Map([["PLN", 4.1191]]) },
+  ecb: {
+    date: "2026-12-04",
+    perDollar: new Map([
+      ["GBP", 0.75],
+      ["PLN", 4.1191],
+    ]),
+  },
 };
 
 /** The steps of a conversion as short labels, such as "USD buy" or "PLN ecb". */
@@ -62,6 +68,12 @@ describe("convert", () => {
     expect(labels(convert(1, "USD", "PLN", rates, "oficial"))).toEqual(["PLN ecb"]);
   });
 
+  it("converts between two ECB currencies through the dollar, without pesos", () => {
+    const result = convert(3, "GBP", "PLN", rates, "oficial");
+    expect(result?.value).toBeCloseTo((3 / 0.75) * 4.1191);
+    expect(labels(result)).toEqual(["GBP ecb", "PLN ecb"]);
+  });
+
   it("goes through the dollar and pesos between the zloty and another currency", () => {
     const result = convert(1, "EUR", "PLN", rates, "oficial");
     expect(result?.value).toBeCloseTo((1743.54 / 1645) * 4.1191);
@@ -91,6 +103,7 @@ describe("route", () => {
     ["PLN", "USD", "PLN USD"],
     ["USD", "PLN", "USD PLN"],
     ["PLN", "EUR", "PLN USD ARS EUR"],
+    ["GBP", "PLN", "GBP USD PLN"],
     ["EUR", "EUR", "EUR"],
   ] as const)("goes from %s to %s through %s", (from, to, path) => {
     expect(route(from, to).join(" ")).toBe(path);
@@ -107,6 +120,7 @@ describe("usesDollarType", () => {
   it("is false otherwise", () => {
     expect(usesDollarType("EUR", "BRL")).toBe(false);
     expect(usesDollarType("PLN", "USD")).toBe(false);
+    expect(usesDollarType("GBP", "PLN")).toBe(false);
     expect(usesDollarType("USD", "USD")).toBe(false);
   });
 });

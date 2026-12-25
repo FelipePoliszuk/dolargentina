@@ -1,10 +1,13 @@
 ---
+import Checkbox from "./Checkbox.astro";
+import Segmented from "./Segmented.astro";
+
 // Frame of a chart: title, range selector, scale, plot and table. Its script
 // (src/scripts/chart-card.ts) finds each part by its data attribute.
 interface Props {
   id: string;
   title: string;
-  /** Options of the range selector. Phones show `short` when there is one. */
+  /** Options of the range selector, see Segmented.astro. */
   ranges: { value: string; label: string; short?: string }[];
   /** The option chosen at first. */
   range: string;
@@ -26,33 +29,9 @@ const overlay = "absolute inset-0 flex flex-col items-center justify-center gap-
   <p class="mt-1 text-pretty text-gray-600 dark:text-gray-300"><slot name="intro" /></p>
 
   <div class="mt-4 flex flex-wrap items-center gap-x-6 gap-y-3">
-    <fieldset class="flex gap-1 rounded-xl bg-gray-100 p-1 dark:bg-gray-700">
-      <legend class="sr-only">Período</legend>
-      {
-        ranges.map(({ value, label, short }) => (
-          <label class="relative cursor-pointer rounded-lg px-2.5 py-1.5 text-sm font-medium transition-colors not-has-checked:hover:bg-gray-200 has-checked:bg-gray-900 has-checked:text-white has-focus-visible:outline-2 has-focus-visible:outline-offset-2 sm:px-3 dark:not-has-checked:hover:bg-gray-600 dark:has-checked:bg-gray-100 dark:has-checked:text-gray-900">
-            <input
-              type="radio"
-              name={`${id}-range`}
-              value={value}
-              checked={value === range}
-              class="sr-only"
-              data-range
-            />
-            {short && (
-              <span class="sm:hidden" aria-hidden="true">
-                {short}
-              </span>
-            )}
-            <span class:list={[short && "max-sm:sr-only"]}>{label}</span>
-          </label>
-        ))
-      }
-    </fieldset>
-    <label class="flex cursor-pointer items-center gap-2 text-sm font-medium">
-      <input type="checkbox" class="size-4 cursor-pointer accent-gray-900 dark:accent-gray-100" data-log />
-      Escala logarítmica
-    </label>
+    <Segmented name={`${id}-range`} legend="Período" options={ranges} value={range} data-range />
+    <Checkbox data-log>Escala logarítmica</Checkbox>
+    <slot name="options" />
   </div>
 
   <div class="mt-5"><slot name="values" /></div>
@@ -93,10 +72,11 @@ const overlay = "absolute inset-0 flex flex-col items-center justify-center gap-
 
   <p class:list={["mt-3", note]} hidden data-log-note>{logNote}</p>
   <p class:list={["mt-3", note]} hidden data-all-note>{allNote}</p>
+  <slot name="notes" />
 
   <details class="mt-4">
     <summary class="w-fit cursor-pointer text-sm font-medium">Ver los datos en una tabla</summary>
-    <div class="mt-3 max-h-96 overflow-auto" role="region" aria-label={`Datos: ${title}`} tabindex="0">
+    <div class="mt-3 max-h-96 overflow-auto pr-3" role="region" aria-label={`Datos: ${title}`} tabindex="0">
       <table
         class="w-full text-right text-sm whitespace-nowrap [&_td]:py-2 [&_td]:pl-4 [&_th]:py-2 [&_th]:font-semibold [&_th:first-child]:text-left [&_th:not(:first-child)]:pl-4"
       >

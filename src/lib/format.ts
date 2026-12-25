@@ -14,10 +14,10 @@ export const formatPesos = (value: number, decimals = 2): string =>
     maximumFractionDigits: decimals,
   }).format(value);
 
-// es-AR writes the euro, the real and the zloty as codes by default; their
-// symbols are unambiguous, so they read better. The other currencies keep
-// "$", "US$" or their code, so no two of them share a symbol.
-const NARROW_SYMBOL = new Set<CurrencyCode>(["EUR", "BRL", "PLN"]);
+// es-AR writes the euro, the real, the pound and the zloty as codes by
+// default; their symbols are unambiguous, so they read better. The other
+// currencies keep "$", "US$" or their code, so no two of them share a symbol.
+const NARROW_SYMBOL = new Set<CurrencyCode>(["EUR", "BRL", "GBP", "PLN"]);
 
 const currencyOptions = (currency: CurrencyCode): Intl.NumberFormatOptions => ({
   style: "currency",
@@ -25,7 +25,7 @@ const currencyOptions = (currency: CurrencyCode): Intl.NumberFormatOptions => ({
   currencyDisplay: NARROW_SYMBOL.has(currency) ? "narrowSymbol" : "symbol",
 });
 
-/** The symbol formatAmount uses: "$", "US$", "€", "R$", "UYU", "CLP" or "zł". */
+/** The symbol formatAmount uses: "$", "US$", "€", "R$", "UYU", "CLP", "£" or "zł". */
 export const currencySymbol = (currency: CurrencyCode): string =>
   new Intl.NumberFormat(LOCALE, currencyOptions(currency))
     .formatToParts(0)
@@ -42,6 +42,10 @@ export function formatAmount(value: number, currency: CurrencyCode): string {
   }
   return new Intl.NumberFormat(LOCALE, options).format(value);
 }
+
+/** A number with every decimal it has, as someone would type it: "1.500,5". */
+export const formatNumber = (value: number): string =>
+  new Intl.NumberFormat(LOCALE, { maximumFractionDigits: 20 }).format(value);
 
 const dateTime = new Intl.DateTimeFormat(LOCALE, {
   timeZone: "America/Argentina/Buenos_Aires",
@@ -78,6 +82,8 @@ export const formatNumericDay = dayFormatter({ day: "2-digit", month: "2-digit",
 export const formatDayMonth = dayFormatter({ day: "numeric", month: "short" });
 /** "dic 2026" */
 export const formatMonthYear = dayFormatter({ month: "short", year: "numeric" });
+/** "diciembre de 2026" */
+export const formatLongMonthYear = dayFormatter({ month: "long", year: "numeric" });
 /** "dic" */
 export const formatMonth = dayFormatter({ month: "short" });
 /** "diciembre" */
@@ -91,19 +97,39 @@ export const formatPercent = (value: number, decimals = 1): string =>
     maximumFractionDigits: decimals,
   }).format(value / 100);
 
-/** What one dollar buys of a currency, for example "US$ 1 = zł 4,1191". */
-export function formatPerDollar(perDollar: number, currency: CurrencyCode): string {
-  const options = { ...currencyOptions(currency), minimumFractionDigits: 4, maximumFractionDigits: 4 };
-  return `${currencySymbol("USD")} 1 = ${new Intl.NumberFormat(LOCALE, options).format(perDollar)}`;
+/**
+ * What prices did when they multiplied by `growth`: "subieron 31,9%", or
+ * "se multiplicaron por 44,6" from the double on, where a percentage is
+ * harder to picture.
+ */
+export function describeGrowth(growth: number): string {
+  if (growth >= 2) {
+    const times = new Intl.NumberFormat(LOCALE, { maximumFractionDigits: growth < 100 ? 1 : 0 });
+    return `se multiplicaron por ${times.format(growth)}`;
+  }
+  return `${growth < 1 ? "bajaron" : "subieron"} ${formatPercent(Math.abs(growth - 1) * 100)}`;
+}
+
+/** A currency and how many units of it one dollar buys. */
+export type PerDollar = readonly [currency: CurrencyCode, perDollar: number];
+
+/** What one dollar buys of each currency, for example "US$ 1 = £ 0,7828 = zł 4,1368". */
+export function formatPerDollar(rates: readonly PerDollar[]): string {
+  const amounts = rates.map(([currency, perDollar]) => {
+    const options = { ...currencyOptions(currency), minimumFractionDigits: 4, maximumFractionDigits: 4 };
+    return new Intl.NumberFormat(LOCALE, options).format(perDollar);
+  });
+  // With no-break spaces, so the line never ends in the middle of it.
+  return [`${currencySymbol("USD")}\u00a01`, ...amounts].join("\u00a0=\u00a0");
 }
 
 /**
- * The ECB rate in a sentence, for example "el cambio del Banco Central
- * Europeo del 4 de diciembre (US$ 1 = zł 4,1191)".
+ * The ECB rates in a sentence, for example "el cambio del Banco Central
+ * Europeo del 24 de diciembre (US$ 1 = £ 0,7828 = zł 4,1368)".
  */
-export function describeEcbRate(perDollar: number, currency: CurrencyCode, date: string | null): string {
+export function describeEcbRates(rates: readonly PerDollar[], date: string | null): string {
   const when = date ? ` del ${formatDay(date)}` : "";
-  return `el cambio del Banco Central Europeo${when} (${formatPerDollar(perDollar, currency)})`;
+  return `el cambio del Banco Central Europeo${when} (${formatPerDollar(rates)})`;
 }
 
 // "1.234,56": dots group thousands and the comma separates the decimals.

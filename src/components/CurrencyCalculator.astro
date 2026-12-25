@@ -1,0 +1,134 @@
+---
+import AmountField from "./AmountField.astro";
+import RateRow from "./RateRow.astro";
+import Result from "./Result.astro";
+import { CALCULATOR_CURRENCIES, CURRENCIES, DOLLAR_RATES, ECB_CURRENCIES, quoteKey } from "../data/rates";
+import { currencySymbol } from "../lib/format";
+import { DEFAULT_CALCULATION as first } from "../lib/link";
+
+const label = "mb-2 block font-semibold";
+const field =
+  "w-full rounded-lg border border-gray-500 bg-white p-2 dark:border-gray-400 dark:bg-gray-800";
+const note = "text-sm text-gray-600 dark:text-gray-300";
+---
+
+<div class="space-y-5 py-3 sm:px-5">
+  <AmountField id="amount" value={first.amount} prefix={currencySymbol(first.from)} />
+
+  <div>
+    <label for="from" class={label}>De</label>
+    <select id="from" class={field}>
+      {
+        CALCULATOR_CURRENCIES.map(({ code, name }) => (
+          <option value={code} selected={code === first.from}>
+            {name}
+          </option>
+        ))
+      }
+    </select>
+  </div>
+
+  <div class="flex justify-center">
+    <button
+      id="swap"
+      type="button"
+      class="flex cursor-pointer items-center gap-2 rounded-full border border-gray-300 px-4 py-1.5 text-sm font-medium hover:bg-gray-100 dark:border-gray-600 dark:hover:bg-gray-700"
+    >
+      <svg
+        xmlns="http://www.w3.org/2000/svg"
+        width="18"
+        height="18"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        aria-hidden="true"
+        ><path d="m21 16-4 4-4-4"></path><path d="M17 20V4"></path><path d="m3 8 4-4 4 4"></path><path
+          d="M7 4v16"></path></svg
+      >
+      Invertir
+    </button>
+  </div>
+
+  <div>
+    <label for="to" class={label}>A</label>
+    <select id="to" class={field}>
+      {
+        CALCULATOR_CURRENCIES.map(({ code, name }) => (
+          <option value={code} selected={code === first.to}>
+            {name}
+          </option>
+        ))
+      }
+    </select>
+  </div>
+
+  <div id="dollar-field">
+    <label for="dollar" class={label}>Tipo de dólar</label>
+    <select id="dollar" class={field}>
+      {
+        DOLLAR_RATES.map(({ id, name }) => (
+          <option value={id} selected={id === first.dollar}>
+            {name}
+          </option>
+        ))
+      }
+    </select>
+  </div>
+
+  <Result id="result" fields="amount from to dollar" loading="Cargando cotizaciones..." />
+
+  <p class={note}>
+    Al pasar una moneda a pesos se usa su precio de compra, y al pasar de pesos a otra moneda, su
+    precio de venta. La libra y el zloty pasan por el dólar elegido, con el cambio del Banco
+    Central Europeo.
+  </p>
+</div>
+
+<div class="w-full">
+  <table class="w-full text-sm sm:text-base">
+    <caption class="sr-only">Cotizaciones en pesos argentinos</caption>
+    <thead>
+      <tr class="border-b dark:border-gray-400 border-gray-800">
+        <th scope="col" class="py-3 text-left font-semibold">Moneda</th>
+        <th scope="col" class="py-3 pl-3 text-right font-semibold">Compra</th>
+        <th scope="col" class="py-3 pl-3 text-right font-semibold">Venta</th>
+      </tr>
+    </thead>
+    <tbody class="divide-y divide-gray-200 dark:divide-gray-700">
+      {
+        // One row per dollar type; the calculator shows the chosen one.
+        DOLLAR_RATES.map(({ id, name }) => (
+          <RateRow
+            title={name}
+            quote={quoteKey("dollar", id)}
+            dollar={id}
+            hidden={id !== first.dollar}
+          />
+        ))
+      }
+      {
+        CURRENCIES.map(({ id, name, decimals }) => (
+          <RateRow title={name} quote={quoteKey("currency", id)} decimals={decimals} />
+        ))
+      }
+      {
+        // The price in pesos of an ECB currency depends on the dollar
+        // type too, so it also has one row per type.
+        ECB_CURRENCIES.flatMap(({ id: code, name, decimals }) =>
+          DOLLAR_RATES.map(({ id }) => (
+            <RateRow
+              title={name}
+              quote={quoteKey("ecb", code, id)}
+              decimals={decimals}
+              dollar={id}
+              hidden={id !== first.dollar}
+            />
+          )),
+        )
+      }
+    </tbody>
+  </table>
+</div>

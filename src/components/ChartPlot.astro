@@ -53,8 +53,8 @@ const overlay = "absolute inset-0 flex flex-col items-center justify-center gap-
 
 <ul class="mt-3 flex flex-wrap gap-1.5 text-sm" aria-label="Quién gobernaba" hidden data-legend></ul>
 
-<p class:list={["mt-3", note]} hidden data-log-note>{logNote}</p>
-<p class:list={["mt-3", note]} hidden data-all-note>{allNote}</p>
+{logNote && <p class:list={["mt-3", note]} hidden data-log-note>{logNote}</p>}
+{allNote && <p class:list={["mt-3", note]} hidden data-all-note>{allNote}</p>}
 <slot />
 
 <details class="mt-4">

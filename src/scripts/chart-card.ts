@@ -75,10 +75,10 @@ export function setupChartCard<Data>({
   const skeleton = find<HTMLElement>("[data-skeleton]");
   const empty = find<HTMLElement>("[data-empty]");
   const error = find<HTMLElement>("[data-error]");
-  /** Not every chart has a logarithmic scale. */
+  // Not every chart has a logarithmic scale, or notes about it.
   const log = card.querySelector<HTMLInputElement>("[data-log]");
-  const logNote = find<HTMLElement>("[data-log-note]");
-  const allNote = find<HTMLElement>("[data-all-note]");
+  const logNote = card.querySelector<HTMLElement>("[data-log-note]");
+  const allNote = card.querySelector<HTMLElement>("[data-all-note]");
   const details = find<HTMLDetailsElement>("details");
   const terms = setupTerms(card);
 
@@ -121,8 +121,8 @@ export function setupChartCard<Data>({
     const { clientWidth: width, clientHeight: height } = area;
     if (data === null || width === 0) return;
     const isLog = log?.checked ?? false;
-    logNote.hidden = !isLog;
-    allNote.hidden = isLog || range() !== "all" || !hidesSmallValues();
+    if (logNote) logNote.hidden = !isLog;
+    if (allNote) allNote.hidden = isLog || range() !== "all" || !hidesSmallValues();
     canvas.replaceChildren();
     const plot = {
       left: MARGIN.left,

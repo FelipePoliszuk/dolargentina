@@ -14,6 +14,19 @@ export const formatPesos = (value: number, decimals = 2): string =>
     maximumFractionDigits: decimals,
   }).format(value);
 
+const SHORT_UNITS = [
+  [1e12, "B"],
+  [1e9, "mil M"],
+  [1e6, "M"],
+  [1e3, "mil"],
+] as const;
+
+/** Pesos in few letters, for an axis: "$ 500", "$ 200 mil" or "$ 2,5 M". A "B" is a million millions. */
+export function formatShortPesos(value: number): string {
+  const [divisor, unit] = SHORT_UNITS.find(([size]) => value >= size) ?? [1, ""];
+  return `$ ${formatNumber(value / divisor)} ${unit}`.trimEnd().replaceAll(" ", "\u00a0");
+}
+
 // es-AR writes the euro, the real, the pound and the zloty as codes by
 // default; their symbols are unambiguous, so they read better. The other
 // currencies keep "$", "US$" or their code, so no two of them share a symbol.
@@ -103,11 +116,39 @@ export const formatPercent = (value: number, decimals = 1): string =>
  * harder to picture.
  */
 export function describeGrowth(growth: number): string {
-  if (growth >= 2) {
-    const times = new Intl.NumberFormat(LOCALE, { maximumFractionDigits: growth < 100 ? 1 : 0 });
-    return `se multiplicaron por ${times.format(growth)}`;
-  }
+  if (growth >= 2) return `se multiplicaron por ${formatTimes(growth)}`;
   return `${growth < 1 ? "bajaron" : "subieron"} ${formatPercent(Math.abs(growth - 1) * 100)}`;
+}
+
+/** How many times something multiplied, for example "44,6". */
+const formatTimes = (times: number): string =>
+  new Intl.NumberFormat(LOCALE, { maximumFractionDigits: times < 100 ? 1 : 0 }).format(times);
+
+/**
+ * Whether an income beat inflation, for example "Perdiste contra la
+ * inflación: comprás 12,8% menos que en diciembre de 2023. Para empatar te
+ * faltan $ 235.620." `needed` is what the old income would be today.
+ */
+export function describeIncome(income: number, needed: number, since: string): string {
+  const ratio = income / needed;
+  if (ratio >= 2) {
+    return `Le ganaste a la inflación: comprás ${formatTimes(ratio)} veces lo que comprabas en ${since}.`;
+  }
+  const difference = describeRatio(ratio);
+  const buys = `comprás ${difference} que en ${since}.`;
+  if (difference === SAME) return `Empataste con la inflación: ${buys}`;
+  if (ratio > 1) return `Le ganaste a la inflación: ${buys}`;
+  const missing = formatPesos(needed - income, needed < 1000 ? 2 : 0);
+  return `Perdiste contra la inflación: ${buys} Para empatar te faltan ${missing}.`;
+}
+
+const SAME = "lo mismo";
+
+/** How an amount compares with another: "12,8% menos", "9,0% más" or, if it rounds to zero, "lo mismo". */
+export function describeRatio(ratio: number): string {
+  const change = formatPercent(Math.abs(ratio - 1) * 100);
+  if (change === formatPercent(0)) return SAME;
+  return `${change} ${ratio < 1 ? "menos" : "más"}`;
 }
 
 /** A currency and how many units of it one dollar buys. */

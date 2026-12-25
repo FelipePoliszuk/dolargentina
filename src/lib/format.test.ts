@@ -3,6 +3,8 @@ import {
   currencySymbol,
   describeEcbRates,
   describeGrowth,
+  describeIncome,
+  describeRatio,
   formatAmount,
   formatDateTime,
   formatDay,
@@ -17,6 +19,7 @@ import {
   formatPercent,
   formatPerDollar,
   formatPesos,
+  formatShortPesos,
   parseAmount,
 } from "./format";
 
@@ -126,6 +129,60 @@ describe("describeGrowth", () => {
     [4912.4, "se multiplicaron por 4.912"],
   ])("says what prices did when they multiplied by %d", (growth, text) => {
     expect(plain(describeGrowth(growth))).toBe(text);
+  });
+});
+
+describe("describeIncome", () => {
+  const compare = (income: number, needed: number) => plain(describeIncome(income, needed, "enero de 2020"));
+
+  it("says how much more it buys", () => {
+    expect(compare(2_000_000, 1_835_620)).toBe("Le ganaste a la inflación: comprás 9,0% más que en enero de 2020.");
+    expect(compare(5_000_000, 2_000_000)).toBe(
+      "Le ganaste a la inflación: comprás 2,5 veces lo que comprabas en enero de 2020.",
+    );
+    expect(compare(2_000_000, 1_000_000)).toContain("comprás 2 veces lo que comprabas");
+  });
+
+  it("says how much is missing to buy the same", () => {
+    expect(compare(1_600_000, 1_835_620)).toBe(
+      "Perdiste contra la inflación: comprás 12,8% menos que en enero de 2020. Para empatar te faltan $ 235.620.",
+    );
+    expect(compare(700, 800)).toContain("Para empatar te faltan $ 100,00.");
+  });
+
+  it("calls a tie what rounds to zero", () => {
+    const tie = "Empataste con la inflación: comprás lo mismo que en enero de 2020.";
+    expect(compare(1_835_620, 1_835_620)).toBe(tie);
+    expect(compare(1_835_000, 1_835_620)).toBe(tie);
+    expect(compare(1_834_000, 1_835_620)).toContain("comprás 0,1% menos");
+  });
+});
+
+describe("describeRatio", () => {
+  it.each([
+    [0.515, "48,5% menos"],
+    [1.04, "4,0% más"],
+    [2.5, "150,0% más"],
+    [1.0004, "lo mismo"],
+    [0.9996, "lo mismo"],
+  ])("compares two amounts whose ratio is %d", (ratio, text) => {
+    expect(plain(describeRatio(ratio))).toBe(text);
+  });
+});
+
+describe("formatShortPesos", () => {
+  it.each([
+    [0, "$ 0"],
+    [0.5, "$ 0,5"],
+    [800, "$ 800"],
+    [1500, "$ 1,5 mil"],
+    [200_000, "$ 200 mil"],
+    [2_500_000, "$ 2,5 M"],
+    [40_000_000, "$ 40 M"],
+    [60_000_000_000, "$ 60 mil M"],
+    [2_000_000_000_000, "$ 2 B"],
+  ])("writes %d in few letters", (value, text) => {
+    expect(plain(formatShortPesos(value))).toBe(text);
   });
 });
 

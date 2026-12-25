@@ -29,18 +29,18 @@ export const valueGrid = (
         x2: right,
         y1: y(tick),
         y2: y(tick),
-        class: "stroke-gray-200 dark:stroke-gray-700",
+        class: "stroke-gray-950/10 dark:stroke-white/10",
       }),
       svg("text", { x: left - 8, y: y(tick), dy: "0.32em", "text-anchor": "end", class: label }, format(tick)),
     ]),
   );
 
-/** Labels under the chart. */
-export const bottomLabels = (ticks: { x: number; label: string }[], y: number) =>
+/** Labels under the plot. */
+export const bottomLabels = (ticks: { x: number; label: string }[], { bottom }: { bottom: number }) =>
   svg(
     "g",
     { "text-anchor": "middle" },
-    ...ticks.map((tick) => svg("text", { x: tick.x, y, class: label }, tick.label)),
+    ...ticks.map(({ x, label: text }) => svg("text", { x, y: bottom + 20, class: label }, text)),
   );
 
 /** Dates of an axis with their position, for `bottomLabels`. */

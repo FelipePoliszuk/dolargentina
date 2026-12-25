@@ -1,23 +1,26 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   COUNTRY_RISK_URL,
+  DEPOSIT_RATES_URL,
   DOLLAR_HISTORY_URL,
-  INFLATION_URL,
   MONTHLY_INFLATION_URL,
+  YEARLY_INFLATION_URL,
   fetchCountryRisk,
+  fetchDepositRates,
   fetchDollarHistory,
-  fetchInflation,
+  fetchMonthlyInflation,
   fetchPriceIndex,
+  fetchYearlyInflation,
   lastDay,
-  parseCountryRisk,
   parseDollarHistory,
-  parseInflation,
-  parsePriceIndex,
+  parseMonthlyInflation,
+  parseSeries,
+  parseYearlyInflation,
 } from "./history";
 import { monthOf } from "./chart";
 import { lastMonth } from "./price-index";
 
-const price = (casa: string, fecha: string, venta: unknown) => ({ casa, compra: 1, venta, fecha });
+const price = (casa: string, fecha: string, venta: unknown, compra: unknown = 1) => ({ casa, compra, venta, fecha });
 
 describe("parseDollarHistory", () => {
   it("makes one series per dollar type, oldest first", () => {
@@ -28,8 +31,18 @@ describe("parseDollarHistory", () => {
     ]);
     expect([...history.keys()]).toEqual(["blue", "oficial"]);
     expect(history.get("blue")).toEqual([
-      { time: Date.UTC(2026, 11, 22), value: 1700 },
-      { time: Date.UTC(2026, 11, 23), value: 1705 },
+      { time: Date.UTC(2026, 11, 22), value: 1700, buy: 1 },
+      { time: Date.UTC(2026, 11, 23), value: 1705, buy: 1 },
+    ]);
+  });
+
+  it("keeps the days without a usable buying price", () => {
+    const days = [1685, null, 0, "1685"].map((compra, i) => price("blue", `2026-12-0${i + 1}`, 1705, compra));
+    expect(parseDollarHistory(days).get("blue")?.map(({ value, buy }) => [value, buy])).toEqual([
+      [1705, 1685],
+      [1705, undefined],
+      [1705, undefined],
+      [1705, undefined],
     ]);
   });
 
@@ -63,9 +76,9 @@ describe("parseDollarHistory", () => {
   });
 });
 
-describe("parseCountryRisk", () => {
+describe("parseSeries", () => {
   it("makes a series, oldest first, with the usable rows", () => {
-    const points = parseCountryRisk([
+    const points = parseSeries([
       { valor: 791, fecha: "2026-12-24" },
       { valor: 0, fecha: "2026-12-23" },
       { valor: "793", fecha: "2026-12-22" },
@@ -80,64 +93,60 @@ describe("parseCountryRisk", () => {
   });
 
   it.each([null, {}, [], [{ fecha: "2026-12-24" }]])("rejects %j", (data) => {
-    expect(() => parseCountryRisk(data)).toThrow("ArgentinaDatos");
+    expect(() => parseSeries(data)).toThrow("ArgentinaDatos");
   });
 });
 
-describe("parseInflation", () => {
-  it("keeps the last month of each year", () => {
+describe("the inflation", () => {
+  const inflation = (fecha: string, valor: unknown) => ({ fecha, valor });
+  const month = (year: number, number: number) => monthOf(Date.UTC(year, number - 1));
+
+  it("of each year is that of its last month", () => {
     expect(
-      parseInflation([
-        { fecha: "2026-11-30", valor: 31.9 },
-        { fecha: "2025-11-30", valor: 31.4 },
-        { fecha: "2025-12-31", valor: 31.5 },
-        { fecha: "2026-10-31", valor: 31.3 },
+      parseYearlyInflation([
+        inflation("2026-11-30", 31.9),
+        inflation("2025-11-30", 31.4),
+        inflation("2025-12-31", 31.5),
+        inflation("2026-10-31", 31.3),
       ]),
     ).toEqual([
-      { year: 2025, month: 12, value: 31.5 },
-      { year: 2026, month: 11, value: 31.9 },
+      { month: month(2025, 12), value: 31.5 },
+      { month: month(2026, 11), value: 31.9 },
     ]);
   });
 
-  it("keeps the years when prices went down", () => {
-    expect(parseInflation([{ fecha: "2001-12-31", valor: -1.5 }])).toEqual([
-      { year: 2001, month: 12, value: -1.5 },
+  it("of each month comes oldest first", () => {
+    expect(
+      parseMonthlyInflation([inflation("2026-11-30", 1.5), inflation("2026-10-31", 2.2)]),
+    ).toEqual([
+      { month: month(2026, 10), value: 2.2 },
+      { month: month(2026, 11), value: 1.5 },
     ]);
   });
 
-  it.each([null, {}, [], [{ fecha: "2025-12-31", valor: null }]])("rejects %j", (data) => {
-    expect(() => parseInflation(data)).toThrow("ArgentinaDatos");
-  });
-});
-
-describe("parsePriceIndex", () => {
-  const inflation = (fecha: string, valor: unknown) => ({ fecha, valor });
-
-  it("chains the inflation of each month, in any order", () => {
-    const index = parsePriceIndex([
-      inflation("2026-11-30", 10),
-      inflation("2026-09-30", 25),
-      inflation("2026-10-31", 50),
-    ]);
-    expect(index.first).toBe(monthOf(Date.UTC(2026, 8)));
-    expect(index.levels).toEqual([1, 1.5, 1.5 * 1.1]);
-  });
-
-  it("starts after a missing month", () => {
-    const index = parsePriceIndex([
+  it("of each month starts after a missing one", () => {
+    const months = parseMonthlyInflation([
+      inflation("2026-04-30", 70),
       inflation("2026-06-30", 80),
       inflation("2026-07-31", null),
       inflation("2026-08-31", 90),
       inflation("2026-09-30", 100),
     ]);
-    expect(index.first).toBe(monthOf(Date.UTC(2026, 7)));
-    expect(index.levels).toEqual([1, 2]);
+    expect(months.map(({ value }) => value)).toEqual([90, 100]);
   });
 
-  it.each([null, {}, [], [{ fecha: "2026-11-30", valor: "1.5" }], [{ fecha: "2026-11-30", valor: -100 }]])(
+  it("can be negative", () => {
+    const row = [inflation("2001-12-31", -1.5)];
+    const expected = [{ month: month(2001, 12), value: -1.5 }];
+    expect(parseYearlyInflation(row)).toEqual(expected);
+    expect(parseMonthlyInflation(row)).toEqual(expected);
+  });
+
+  it.each([null, {}, [], [inflation("2026-11-30", "1.5")], [inflation("2026-11-30", -100)]])(
     "rejects %j",
     (data) => {
-      expect(() => parsePriceIndex(data)).toThrow("ArgentinaDatos");
+      expect(() => parseYearlyInflation(data)).toThrow("ArgentinaDatos");
+      expect(() => parseMonthlyInflation(data)).toThrow("ArgentinaDatos");
     },
   );
 });
@@ -234,9 +243,20 @@ describe("fetching the series", () => {
     expect(old.requests.map(({ cache }) => cache)).toEqual(["force-cache", "default"]);
   });
 
+  it("takes the deposit rates of the last days as good, even if some are missing", async () => {
+    const rates = (day: string) => [{ fecha: day, valor: 0.2244 }];
+    const recent = server(rates("2026-12-16"));
+    await fetchDepositRates({ fetchFn: recent.fetchFn });
+    expect(recent.requests).toEqual([{ url: DEPOSIT_RATES_URL, cache: "force-cache" }]);
+
+    const old = server(rates("2026-12-15"), rates("2026-12-22"));
+    expect(await fetchDepositRates({ fetchFn: old.fetchFn })).toEqual([{ time: Date.UTC(2026, 11, 22), value: 0.2244 }]);
+    expect(old.requests.map(({ cache }) => cache)).toEqual(["force-cache", "default"]);
+  });
+
   it("asks for the monthly inflation again only when another month may be out", async () => {
     const current = server(inflation("2026-11-30"));
-    await fetchPriceIndex({ fetchFn: current.fetchFn });
+    await fetchMonthlyInflation({ fetchFn: current.fetchFn });
     expect(current.requests).toEqual([{ url: MONTHLY_INFLATION_URL, cache: "force-cache" }]);
 
     const old = server(inflation("2026-10-31"), inflation("2026-11-30"));
@@ -244,13 +264,15 @@ describe("fetching the series", () => {
     expect(old.requests.map(({ cache }) => cache)).toEqual(["force-cache", "default"]);
   });
 
-  it("asks for the inflation again only when another month may be out", async () => {
+  it("asks for the yearly inflation again only when another month may be out", async () => {
     const current = server(inflation("2026-11-30"));
-    await fetchInflation({ fetchFn: current.fetchFn });
-    expect(current.requests).toEqual([{ url: INFLATION_URL, cache: "force-cache" }]);
+    await fetchYearlyInflation({ fetchFn: current.fetchFn });
+    expect(current.requests).toEqual([{ url: YEARLY_INFLATION_URL, cache: "force-cache" }]);
 
     const old = server(inflation("2026-10-31"), inflation("2026-11-30"));
-    expect(await fetchInflation({ fetchFn: old.fetchFn })).toEqual([{ year: 2026, month: 11, value: 31.9 }]);
+    expect(await fetchYearlyInflation({ fetchFn: old.fetchFn })).toEqual([
+      { month: monthOf(Date.UTC(2026, 10)), value: 31.9 },
+    ]);
     expect(old.requests.map(({ cache }) => cache)).toEqual(["force-cache", "default"]);
   });
 });

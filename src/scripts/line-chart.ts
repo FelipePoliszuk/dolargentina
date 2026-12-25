@@ -2,11 +2,17 @@ import { DAY, linePath, priceAxis, scale, timeTicks, valueAt, type Point } from 
 import type { Cursor, View } from "./chart-card";
 import { bottomLabels, placeTicks, svg, valueGrid } from "./svg";
 
-const MARGIN = { top: 12, right: 12, bottom: 28, left: 56 };
+export interface Line {
+  color: string;
+  /** At least one, and all of them inside the chart. */
+  points: readonly Point[];
+  /** For values that are an estimate. */
+  dashed?: boolean;
+}
 
 interface Options {
-  /** The first ones end up on top. Each one needs a point between `start` and `end`, and none outside. */
-  lines: readonly { color: string; points: readonly Point[] }[];
+  /** The first ones end up on top. */
+  lines: readonly Line[];
   /** First and last day of the chart. */
   start: number;
   end: number;
@@ -20,7 +26,7 @@ interface Options {
 
 /** Draws values over time, with a dot on each line and a crosshair that follow the cursor. */
 export function drawLines(
-  { canvas, width, height, log }: View,
+  { canvas, plot, log }: View,
   { lines, start, end, format, show, describe }: Options,
 ): { cursor: Cursor; paths: SVGPathElement[] } {
   let [min, max] = [Number.POSITIVE_INFINITY, 0];
@@ -30,15 +36,15 @@ export function drawLines(
       max = Math.max(max, value);
     }
   }
-  const plot = { left: MARGIN.left, right: width - MARGIN.right, top: MARGIN.top, bottom: height - MARGIN.bottom };
   const axis = priceAxis(min, max, log, plot);
   const x = scale([start, end], [plot.left, plot.right]);
   const ticks = timeTicks(start, end, Math.min(16, Math.floor((plot.right - plot.left) / 52)));
 
-  const paths = lines.map(({ color, points }) =>
+  const paths = lines.map(({ color, points, dashed = false }) =>
     svg("path", {
       d: linePath(points, x, axis.y),
       style: `stroke: ${color}`,
+      "stroke-dasharray": dashed ? "1 5" : "none",
       class: "fill-none stroke-2 transition-opacity [stroke-linecap:round] [stroke-linejoin:round]",
     }),
   );
@@ -53,7 +59,7 @@ export function drawLines(
   );
   canvas.append(
     valueGrid(axis, plot, format),
-    bottomLabels(placeTicks(ticks, x), height - 8),
+    bottomLabels(placeTicks(ticks, x), plot),
     ...paths.toReversed(),
     crosshair,
     ...dots.toReversed(),
@@ -62,6 +68,8 @@ export function drawLines(
   const last = Math.round((end - start) / DAY);
   const cursor: Cursor = {
     count: last + 1,
+    days: (position) => [start + position * DAY, start + (position + 1) * DAY],
+    x,
     nearest: (pixel) => Math.round(scale([plot.left, plot.right], [0, last])(pixel)),
     show(position) {
       const time = start + position * DAY;

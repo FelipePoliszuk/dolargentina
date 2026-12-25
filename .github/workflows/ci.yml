@@ -21,3 +21,26 @@ jobs:
       - run: npm test
       # Runs astro check (types) before astro build.
       - run: npm run build
+
+  browsers:
+    runs-on: ubuntu-latest
+    strategy:
+      # One browser failing does not stop the others.
+      fail-fast: false
+      matrix:
+        browser: [chromium, firefox, webkit]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps ${{ matrix.browser }}
+      - run: npm run test:e2e -- --project ${{ matrix.browser }} --forbid-only --retries 1 --reporter github,html
+      # What the page looked like at each step of a test that failed.
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: playwright-report-${{ matrix.browser }}
+          path: playwright-report/

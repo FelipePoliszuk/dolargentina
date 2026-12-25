@@ -3,11 +3,24 @@
 
 import { monthOf, monthStart, type Month, type Point } from "./chart";
 
+/** How much prices went up in a month, or in the twelve that end in it, in percent. */
+export interface Inflation {
+  month: Month;
+  value: number;
+}
+
 /** The level of prices in each month. Only the ratio between two of them means something. */
 export interface PriceIndex {
   first: Month;
   /** One level per month since `first`, with none missing. */
   levels: number[];
+}
+
+/** Turns the inflation of each month, with none missing, into levels of prices. */
+export function chainInflation(months: readonly Inflation[]): PriceIndex {
+  const levels = [1];
+  for (const { value } of months.slice(1)) levels.push(levels[levels.length - 1] * (1 + value / 100));
+  return { first: months[0].month, levels };
 }
 
 export const lastMonth = ({ first, levels }: PriceIndex): Month => first + levels.length - 1;
@@ -39,7 +52,7 @@ export function growthByYear(index: PriceIndex, from: Month): { month: Month; gr
   return [...months].map((month) => ({ month, growth: levels[month - first] / start }));
 }
 
-const middleOf = (month: Month) => (monthStart(month) + monthStart(month + 1)) / 2;
+export const middleOf = (month: Month): number => (monthStart(month) + monthStart(month + 1)) / 2;
 
 /**
  * Level of prices on a day. The INDEC measures the average prices of each
@@ -57,6 +70,18 @@ export function levelAt(index: PriceIndex, time: number): number | undefined {
   const next = levels[before + 1 - first] ?? level;
   const progress = (time - middleOf(before)) / (middleOf(before + 1) - middleOf(before));
   return level * (next / level) ** progress;
+}
+
+/**
+ * The same index until a later day, as if prices kept the pace of its last
+ * month. The inflation of a month is known two weeks after it ends.
+ */
+export function projectIndex({ first, levels }: PriceIndex, until: number): PriceIndex {
+  const projected = [...levels];
+  const pace = levels.length > 1 ? levels[levels.length - 1] / levels[levels.length - 2] : 1;
+  // One more than its month, for the days in its second half.
+  while (first + projected.length - 1 <= monthOf(until)) projected.push(projected[projected.length - 1] * pace);
+  return { first, levels: projected };
 }
 
 /** The same prices in pesos of the last month of the index. */

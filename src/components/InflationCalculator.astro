@@ -1,17 +1,10 @@
 ---
 import AmountField from "./AmountField.astro";
+import DoubtNote from "./DoubtNote.astro";
+import MonthField from "./MonthField.astro";
 import Result from "./Result.astro";
-import { formatLongMonth } from "../lib/format";
 import { DEFAULT_PAST, FIRST_YEAR } from "../lib/link";
 
-const months = Array.from({ length: 12 }, (_, month) => {
-  const name = formatLongMonth(Date.UTC(2000, month));
-  return name[0].toUpperCase() + name.slice(1);
-});
-
-const label = "mb-2 block font-semibold";
-const field =
-  "w-full rounded-lg border border-gray-500 bg-white p-2 dark:border-gray-400 dark:bg-gray-800";
 const note = "text-sm text-pretty text-gray-600 dark:text-gray-300";
 const link = "underline underline-offset-2 hover:text-gray-900 dark:hover:text-white";
 ---
@@ -23,35 +16,23 @@ const link = "underline underline-offset-2 hover:text-gray-900 dark:hover:text-w
 
   <AmountField id="past-amount" value={DEFAULT_PAST.amount} prefix="$" />
 
-  <div class="grid grid-cols-2 gap-4">
-    <div>
-      <label for="past-month" class={label}>Mes</label>
-      <select id="past-month" class={field}>
-        {
-          months.map((name, month) => (
-            <option value={month} selected={month === DEFAULT_PAST.month % 12}>
-              {name}
-            </option>
-          ))
-        }
-      </select>
-    </div>
-    <div>
-      <label for="past-year" class={label}>Año</label>
-      {/* The script adds the years, up to the current one. */}
-      <select id="past-year" class={field}></select>
-    </div>
-  </div>
+  <MonthField id="past" month={DEFAULT_PAST.month % 12} />
+
+  <AmountField
+    id="past-income"
+    label="Cuánto ganás ahora (opcional)"
+    prefix="$"
+    help="Si la cantidad de arriba era tu sueldo, te dice si le ganaste a los precios."
+  />
 
   <Result id="past-result" fields="past-amount past-month past-year" loading="Cargando la inflación...">
-    <p id="past-doubt" class:list={["mb-4", note]} hidden>
-      La cuenta incluye datos de 2007 a 2015, que el INDEC <a
-        class={link}
-        target="_blank"
-        rel="noopener noreferrer"
-        href="https://www.indec.gob.ar/uploads/informesdeprensa/EPH_cont_4trim16.pdf">pide tomar con reservas</a
-      >. Si la inflación real fue mayor, el resultado tendría que ser más alto.
-    </p>
+    <div role="status">
+      <p
+        id="past-comparison"
+        class="mb-4 rounded-lg bg-gray-100 px-3 py-2 font-medium text-pretty empty:hidden dark:bg-gray-700"
+      ></p>
+    </div>
+    <DoubtNote id="past-doubt">el resultado tendría que ser más alto</DoubtNote>
     <div id="past-error" role="alert" class="mb-4" hidden>
       <p class={note}>No se pudo cargar la inflación. Revisá tu conexión y probá de nuevo.</p>
       <button

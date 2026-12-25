@@ -2,24 +2,23 @@
 // of each year and each month, from ArgentinaDatos (https://argentinadatos.com).
 
 import { DAY, monthOf, monthStart, type Month, type Point } from "./chart";
-import { lastMonth, type PriceIndex } from "./price-index";
+import { chainInflation, type Inflation, type PriceIndex } from "./price-index";
 import { fetchJson } from "./rates";
 
 export const DOLLAR_HISTORY_URL = "https://api.argentinadatos.com/v1/cotizaciones/dolares";
-export const INFLATION_URL = "https://api.argentinadatos.com/v1/finanzas/indices/inflacionInteranual";
+export const YEARLY_INFLATION_URL = "https://api.argentinadatos.com/v1/finanzas/indices/inflacionInteranual";
 export const MONTHLY_INFLATION_URL = "https://api.argentinadatos.com/v1/finanzas/indices/inflacion";
 export const COUNTRY_RISK_URL = "https://api.argentinadatos.com/v1/finanzas/indices/riesgo-pais";
+export const DEPOSIT_RATES_URL = "https://api.argentinadatos.com/v1/finanzas/tasas/depositos30Dias";
 
-/** "Venta" price of each day, oldest first, keyed by `casa`: oficial, blue... */
-export type DollarHistory = Map<string, Point[]>;
-
-export interface YearInflation {
-  year: number;
-  /** Last month of the twelve that `value` covers. 12, except in the current year. */
-  month: number;
-  /** How much prices went up in those twelve months, in percent. */
-  value: number;
+/** The price of a dollar type on a day. `value` is the "venta" one: what it costs. */
+export interface DollarPoint extends Point {
+  /** The "compra" price: what someone who sells the dollar gets. */
+  buy?: number;
 }
+
+/** The prices of each day, oldest first, keyed by `casa`: oficial, blue... */
+export type DollarHistory = Map<string, DollarPoint[]>;
 
 /**
  * Days when ArgentinaDatos repeats an old price, first and last included.
@@ -52,13 +51,16 @@ const isPositive = (value: unknown): value is number =>
 
 const byTime = (a: Point, b: Point) => a.time - b.time;
 
-/** Turns [{"casa":"blue","venta":1705,"fecha":"2026-12-23"}, ...] into one series per dollar type. */
+/**
+ * Turns [{"casa":"blue","compra":1685,"venta":1705,"fecha":"2026-12-23"}, ...]
+ * into one series per dollar type.
+ */
 export function parseDollarHistory(data: unknown): DollarHistory {
   const history: DollarHistory = new Map();
-  for (const { casa, fecha, venta } of rows(data)) {
+  for (const { casa, fecha, compra, venta } of rows(data)) {
     if (typeof casa !== "string" || !isDay(fecha) || isStale(casa, fecha) || !isPositive(venta)) continue;
     const points = history.get(casa) ?? [];
-    points.push({ time: Date.parse(fecha), value: venta });
+    points.push({ time: Date.parse(fecha), value: venta, ...(isPositive(compra) && { buy: compra }) });
     history.set(casa, points);
   }
   if (history.size === 0) throw new Error("ArgentinaDatos returned no dollar prices");
@@ -66,51 +68,43 @@ export function parseDollarHistory(data: unknown): DollarHistory {
   return history;
 }
 
-/** Turns [{"valor":791,"fecha":"2026-12-24"}, ...] into a series, in points of the index. */
-export function parseCountryRisk(data: unknown): Point[] {
+/** Turns [{"valor":791,"fecha":"2026-12-24"}, ...] into a series. */
+export function parseSeries(data: unknown): Point[] {
   const points = rows(data).flatMap(({ fecha, valor }) =>
     isDay(fecha) && isPositive(valor) ? [{ time: Date.parse(fecha), value: valor }] : [],
   );
-  if (points.length === 0) throw new Error("ArgentinaDatos returned no country risk");
+  if (points.length === 0) throw new Error("ArgentinaDatos returned an empty series");
   return points.sort(byTime);
 }
 
-/**
- * Keeps the last month of each year from [{"fecha":"2025-12-31","valor":31.5}, ...],
- * where every month has the inflation of the twelve that end in it.
- */
-export function parseInflation(data: unknown): YearInflation[] {
-  const years = new Map<number, YearInflation>();
+/** Reads [{"fecha":"2026-11-30","valor":1.5}, ...], oldest first. */
+function parseInflation(data: unknown): Inflation[] {
+  const months = new Map<Month, number>();
   for (const { fecha, valor } of rows(data)) {
-    if (!isDay(fecha) || typeof valor !== "number" || !Number.isFinite(valor)) continue;
-    const [year, month] = fecha.split("-").map(Number);
-    if (month > (years.get(year)?.month ?? 0)) years.set(year, { year, month, value: valor });
+    // Prices can go down, but not to less than nothing.
+    if (!isDay(fecha) || typeof valor !== "number" || !Number.isFinite(valor) || valor <= -100) continue;
+    months.set(monthOf(Date.parse(fecha)), valor);
   }
-  if (years.size === 0) throw new Error("ArgentinaDatos returned no inflation");
-  return [...years.values()].sort((a, b) => a.year - b.year);
+  if (months.size === 0) throw new Error("ArgentinaDatos returned no inflation");
+  return [...months].map(([month, value]) => ({ month, value })).sort((a, b) => a.month - b.month);
 }
 
 /**
- * Chains the inflation of each month, from [{"fecha":"2026-11-30","valor":1.5}, ...],
- * into levels of prices. A missing month would hide its inflation, so the
- * levels start after it.
+ * Keeps the last month of each year from a series where every month has
+ * the inflation of the twelve that end in it. It is December, except in
+ * the current year.
  */
-export function parsePriceIndex(data: unknown): PriceIndex {
-  const inflation = new Map<Month, number>();
-  for (const { fecha, valor } of rows(data)) {
-    if (!isDay(fecha) || typeof valor !== "number" || !Number.isFinite(valor) || valor <= -100) continue;
-    inflation.set(monthOf(Date.parse(fecha)), valor);
-  }
-  if (inflation.size === 0) throw new Error("ArgentinaDatos returned no monthly inflation");
+export const parseYearlyInflation = (data: unknown): Inflation[] =>
+  parseInflation(data).filter(({ month }, i, months) => {
+    const next = months[i + 1];
+    return !next || Math.floor(next.month / 12) > Math.floor(month / 12);
+  });
 
-  const last = Math.max(...inflation.keys());
-  let first = last;
-  while (inflation.has(first - 1)) first--;
-  const levels = [1];
-  for (let month = first + 1; month <= last; month++) {
-    levels.push(levels[levels.length - 1] * (1 + (inflation.get(month) ?? 0) / 100));
-  }
-  return { first, levels };
+/** The inflation of each month. If one is missing, the series starts after it. */
+export function parseMonthlyInflation(data: unknown): Inflation[] {
+  const months = parseInflation(data);
+  const gap = months.findLastIndex(({ month }, i) => i > 0 && month - months[i - 1].month > 1);
+  return months.slice(Math.max(gap, 0));
 }
 
 /** The whole history is about 200 KB, so it gets more time than the quotes. */
@@ -146,7 +140,7 @@ async function fetchSeries<T>(
 }
 
 /** Last day with a price of any dollar type. */
-export const lastDay = (history: DollarHistory): number =>
+export const lastDay = (history: ReadonlyMap<string, readonly Point[]>): number =>
   Math.max(...[...history.values()].map((points) => points[points.length - 1].time));
 
 /** The last day that is over in Buenos Aires, at UTC-3. */
@@ -163,12 +157,28 @@ function lastWeekday(): number {
 export const fetchDollarHistory = (options: Options = {}): Promise<DollarHistory> =>
   fetchSeries(DOLLAR_HISTORY_URL, parseDollarHistory, (history) => lastDay(history) >= yesterday(), options);
 
-/** Since 2025 the source adds no values on weekends, when the markets are closed. */
+/**
+ * The country risk of each day, in points of the index. Since 2025 the
+ * source adds no values on weekends, when the markets are closed.
+ */
 export const fetchCountryRisk = (options: Options = {}): Promise<Point[]> =>
   fetchSeries(
     COUNTRY_RISK_URL,
-    parseCountryRisk,
+    parseSeries,
     (points) => points[points.length - 1].time >= lastWeekday(),
+    options,
+  );
+
+/**
+ * What banks pay on average for deposits in pesos of 30 days. It is the
+ * yearly rate, as a fraction: 0.2244 is 22,44%. The Central Bank publishes
+ * it some days later, and a copy that lacks a few of them does as well.
+ */
+export const fetchDepositRates = (options: Options = {}): Promise<Point[]> =>
+  fetchSeries(
+    DEPOSIT_RATES_URL,
+    parseSeries,
+    (points) => points[points.length - 1].time >= yesterday() - 7 * DAY,
     options,
   );
 
@@ -178,16 +188,13 @@ export const fetchCountryRisk = (options: Options = {}): Promise<Point[]> =>
  */
 const isLastPublished = (month: Month) => Date.now() - monthStart(month + 1) < 40 * DAY;
 
-export const fetchInflation = (options: Options = {}): Promise<YearInflation[]> =>
-  fetchSeries(
-    INFLATION_URL,
-    parseInflation,
-    (years) => {
-      const { year, month } = years[years.length - 1];
-      return isLastPublished(monthOf(Date.UTC(year, month - 1)));
-    },
-    options,
-  );
+const endsInLastPublished = (series: Inflation[]) => isLastPublished(series[series.length - 1].month);
 
-export const fetchPriceIndex = (options: Options = {}): Promise<PriceIndex> =>
-  fetchSeries(MONTHLY_INFLATION_URL, parsePriceIndex, (index) => isLastPublished(lastMonth(index)), options);
+export const fetchYearlyInflation = (options: Options = {}): Promise<Inflation[]> =>
+  fetchSeries(YEARLY_INFLATION_URL, parseYearlyInflation, endsInLastPublished, options);
+
+export const fetchMonthlyInflation = (options: Options = {}): Promise<Inflation[]> =>
+  fetchSeries(MONTHLY_INFLATION_URL, parseMonthlyInflation, endsInLastPublished, options);
+
+export const fetchPriceIndex = async (options: Options = {}): Promise<PriceIndex> =>
+  chainInflation(await fetchMonthlyInflation(options));

@@ -2,20 +2,35 @@
 // seen, draw again when something changes, and let the reader move along
 // the chart with the pointer or the keyboard. See ChartCard.astro.
 
+import { setupTerms } from "./terms";
+
+const MARGIN = { top: 12, right: 12, bottom: 28, left: 56 };
+
+/** Pixels where the plot starts and ends. The labels of the axes go around it. */
+export interface Plot {
+  left: number;
+  right: number;
+  top: number;
+  bottom: number;
+}
+
 /** What a chart needs to know to draw itself. */
 export interface View {
   canvas: SVGSVGElement;
-  width: number;
-  height: number;
-  /** The option chosen in the range selector. */
+  plot: Plot;
+  /** The option chosen in the range selector, or "all" if the chart has none. */
   range: string;
   /** Whether the logarithmic scale is on. */
   log: boolean;
 }
 
-/** The positions of a chart, days or years, from left to right. */
+/** The positions of a chart, such as days or years, from left to right. */
 export interface Cursor {
   count: number;
+  /** First day of a position, and the first one after it. */
+  days(position: number): [start: number, end: number];
+  /** Horizontal pixel of a day. */
+  x(time: number): number;
   /** The position closest to a horizontal pixel. It can be out of range. */
   nearest(x: number): number;
   /** Marks a position in the chart and shows its values. */
@@ -36,7 +51,7 @@ interface Options<Data> {
   draw: (data: Data, view: View) => Cursor | null;
   /** The same data as `draw`, for the table under the chart. */
   table: (data: Data, range: string) => Table;
-  /** Whether the whole range needs the note that suggests another scale. It does if left out. */
+  /** Whether the whole range needs the note that suggests another scale, if the chart has one. It does if left out. */
   hidesSmallValues?: () => boolean;
   /** Called when the data could not be loaded. */
   onError: () => void;
@@ -54,30 +69,33 @@ export function setupChartCard<Data>({
   if (!card) return { render: () => {} };
 
   const find = <T extends Element>(selector: string) => card.querySelector<T>(selector) as T;
-  const plot = find<HTMLElement>("[data-plot]");
+  const area = find<HTMLElement>("[data-plot]");
   const canvas = find<SVGSVGElement>("[data-canvas]");
   const slider = find<HTMLElement>('[role="slider"]');
   const skeleton = find<HTMLElement>("[data-skeleton]");
   const empty = find<HTMLElement>("[data-empty]");
   const error = find<HTMLElement>("[data-error]");
-  const log = find<HTMLInputElement>("[data-log]");
-  const logNote = find<HTMLElement>("[data-log-note]");
-  const allNote = find<HTMLElement>("[data-all-note]");
+  // Not every chart has a logarithmic scale, or notes about it.
+  const log = card.querySelector<HTMLInputElement>("[data-log]");
+  const logNote = card.querySelector<HTMLElement>("[data-log-note]");
+  const allNote = card.querySelector<HTMLElement>("[data-all-note]");
   const details = find<HTMLDetailsElement>("details");
+  const terms = setupTerms(card);
 
   let data: Data | null = null;
   let started = false;
   let cursor: Cursor | null = null;
   let position = 0;
 
-  const range = () => find<HTMLInputElement>("[data-range]:checked").value;
+  const range = () => card.querySelector<HTMLInputElement>("[data-range]:checked")?.value ?? "all";
 
   const moveTo = (next: number) => {
     if (!cursor) return;
     position = Math.min(Math.max(next, 0), cursor.count - 1);
     cursor.show(position);
+    const governed = terms.mark(cursor.days(position));
     slider.setAttribute("aria-valuenow", String(position));
-    slider.setAttribute("aria-valuetext", cursor.describe(position));
+    slider.setAttribute("aria-valuetext", cursor.describe(position) + (governed && `. Gobierno: ${governed}`));
   };
   const moveToLast = () => moveTo(Number.POSITIVE_INFINITY);
 
@@ -100,12 +118,20 @@ export function setupChartCard<Data>({
   };
 
   const render = () => {
-    const { clientWidth: width, clientHeight: height } = plot;
+    const { clientWidth: width, clientHeight: height } = area;
     if (data === null || width === 0) return;
-    logNote.hidden = !log.checked;
-    allNote.hidden = log.checked || range() !== "all" || !hidesSmallValues();
+    const isLog = log?.checked ?? false;
+    if (logNote) logNote.hidden = !isLog;
+    if (allNote) allNote.hidden = isLog || range() !== "all" || !hidesSmallValues();
     canvas.replaceChildren();
-    cursor = draw(data, { canvas, width, height, range: range(), log: log.checked });
+    const plot = {
+      left: MARGIN.left,
+      right: width - MARGIN.right,
+      top: MARGIN.top + terms.height(),
+      bottom: height - MARGIN.bottom,
+    };
+    cursor = draw(data, { canvas, plot, range: range(), log: isLog });
+    terms.draw(canvas, cursor, plot);
     empty.hidden = cursor !== null;
     slider.hidden = cursor === null;
     details.hidden = cursor === null;
@@ -135,19 +161,19 @@ export function setupChartCard<Data>({
   // The plot has no size until its tab is open, so this is also what makes
   // the first request.
   new ResizeObserver(() => {
-    if (plot.clientWidth === 0) return;
+    if (area.clientWidth === 0) return;
     if (started) render();
     else start(false);
-  }).observe(plot);
+  }).observe(area);
 
   find("[data-retry]").addEventListener("click", () => start(true));
   details.addEventListener("toggle", renderTable);
-  for (const input of card.querySelectorAll("[data-range], [data-log]")) {
+  for (const input of card.querySelectorAll("[data-range], [data-log], [data-terms]")) {
     input.addEventListener("change", render);
   }
 
   const follow = (event: PointerEvent) => {
-    if (cursor) moveTo(cursor.nearest(event.clientX - plot.getBoundingClientRect().left));
+    if (cursor) moveTo(cursor.nearest(event.clientX - area.getBoundingClientRect().left));
   };
   // A finger on the chart may only want to scroll the page. The browser then
   // cancels the pointer, and the chart goes back to where it was.

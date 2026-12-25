@@ -1,6 +1,10 @@
 # build output
 dist/
 
+# browser tests
+playwright-report/
+test-results/
+
 # generated types
 .astro/
 

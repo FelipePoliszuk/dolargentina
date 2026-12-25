@@ -1,12 +1,14 @@
 ---
 import CurrencyCalculator from "./CurrencyCalculator.astro";
 import InflationCalculator from "./InflationCalculator.astro";
+import InvestmentCalculator from "./InvestmentCalculator.astro";
 import Segmented from "./Segmented.astro";
 
-// Two calculators in the same place, one at a time.
+// Three calculators in the same place, one at a time.
 const modes = [
   { value: "monedas", label: "Monedas" },
   { value: "inflacion", label: "Inflación" },
+  { value: "inversion", label: "¿Qué convenía?", short: "Inversión" },
 ];
 const columns = "mt-2 grid grid-cols-1 gap-8 md:grid-cols-2";
 ---
@@ -17,4 +19,5 @@ const columns = "mt-2 grid grid-cols-1 gap-8 md:grid-cols-2";
   </div>
   <div id="calculator-monedas" class={columns}><CurrencyCalculator /></div>
   <div id="calculator-inflacion" class={columns} hidden><InflationCalculator /></div>
+  <div id="calculator-inversion" class:list={[columns, "md:grid-rows-[auto_1fr]"]} hidden><InvestmentCalculator /></div>
 </div>

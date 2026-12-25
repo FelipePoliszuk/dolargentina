@@ -1,7 +1,8 @@
-import { isPastLink } from "../lib/link";
+import { calculatorOf } from "../lib/link";
 import { setupCurrencyCalculator } from "./currency-calculator";
 import { get } from "./dom";
 import { setupInflationCalculator } from "./inflation-calculator";
+import { setupInvestmentCalculator } from "./investment-calculator";
 import type { Tabs } from "./tabs";
 
 /** Name of its tab in the URL. */
@@ -22,12 +23,12 @@ export interface Calculator {
   render(): void;
 }
 
-/** Wires the tab with the two calculators, which share its place in the URL. */
+/** Wires the tab with the calculators, which share its place in the URL. */
 export function setupCalculator(tabs: Tabs) {
   const modes = [...document.querySelectorAll<HTMLInputElement>("[data-calculator]")];
   const mode = () => modes.find(({ checked }) => checked)?.value;
 
-  // The prices of the currencies arrive every minute, also while the other
+  // The prices of the currencies arrive every minute, also while another
   // calculator is open. The URL belongs to the one that is open.
   const optionsFor = (name: string): CalculatorOptions => ({
     save: (state) => {
@@ -39,6 +40,7 @@ export function setupCalculator(tabs: Tabs) {
   const calculators = new Map<string, Calculator>([
     ["monedas", currencies],
     ["inflacion", setupInflationCalculator(optionsFor("inflacion"))],
+    ["inversion", setupInvestmentCalculator(optionsFor("inversion"))],
   ]);
 
   const open = () => {
@@ -49,7 +51,7 @@ export function setupCalculator(tabs: Tabs) {
 
   // The first time it also clears what some browsers keep after a reload.
   tabs.onState(TAB, (state) => {
-    const next = isPastLink(state) ? "inflacion" : "monedas";
+    const next = calculatorOf(state);
     for (const input of modes) input.checked = input.value === next;
     calculators.get(next)?.apply(state);
     open();

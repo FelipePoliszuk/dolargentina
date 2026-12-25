@@ -1,0 +1,70 @@
+// What the sources answer in the tests. The numbers are invented, and easy
+// to follow: on January 1, 2024 the dollar goes up, and that month prices
+// go up 150%. Before and after that day nothing changes.
+
+import { DOLLAR_HISTORY, DOLLAR_RATES } from "../src/data/rates";
+import { DAY } from "../src/lib/chart";
+import {
+  COUNTRY_RISK_URL,
+  DEPOSIT_RATES_URL,
+  DOLLAR_HISTORY_URL,
+  MONTHLY_INFLATION_URL,
+  YEARLY_INFLATION_URL,
+} from "../src/lib/history";
+import { CURRENCIES_URL, DOLLARS_URL, ECB_URL } from "../src/lib/rates";
+
+/** When the tests take place: a Thursday, at noon in Buenos Aires. */
+export const NOW = new Date("2026-12-24T12:00:00-03:00");
+
+const TODAY = Date.UTC(2026, 11, 24);
+const RISE = Date.UTC(2024, 0, 1);
+
+/** Pesos to buy a dollar and pesos for selling it, before and after the rise. */
+const DOLLAR = { before: { venta: 100, compra: 90 }, after: { venta: 400, compra: 300 } };
+/** The MEP dollar goes up less. */
+const MEP = { before: { venta: 100, compra: 90 }, after: { venta: 250, compra: 200 } };
+
+const toDay = (time: number) => new Date(time).toISOString().slice(0, 10);
+
+const daysSince = (first: number): number[] =>
+  Array.from({ length: (TODAY - first) / DAY + 1 }, (_, i) => first + i * DAY);
+
+const pricesOf = (casa: string) => (casa === "bolsa" ? MEP : DOLLAR);
+
+/** The last day of every month from a year to November 2026. */
+const monthsSince = (year: number): string[] =>
+  Array.from({ length: (2026 - year) * 12 + 11 }, (_, i) => toDay(Date.UTC(year, i + 1, 0)));
+
+const isRise = (fecha: string) => fecha === "2024-01-31";
+
+export const RESPONSES = new Map<string, unknown>([
+  [
+    DOLLARS_URL,
+    DOLLAR_RATES.map(({ id }) => ({ casa: id, ...pricesOf(id).after, fechaActualizacion: "2026-12-24T14:30:00.000Z" })),
+  ],
+  [
+    CURRENCIES_URL,
+    [
+      { moneda: "EUR", compra: 330, venta: 440 },
+      { moneda: "BRL", compra: 60, venta: 80 },
+      { moneda: "UYU", compra: 7, venta: 10 },
+      { moneda: "CLP", compra: 0.3, venta: 0.4 },
+    ],
+  ],
+  [ECB_URL, { base: "USD", date: "2026-12-23", rates: { GBP: 0.8, PLN: 4 } }],
+  [
+    DOLLAR_HISTORY_URL,
+    DOLLAR_HISTORY.flatMap(({ id }) =>
+      daysSince(Date.UTC(2019, 0, 1)).map((time) => ({
+        casa: id,
+        fecha: toDay(time),
+        ...pricesOf(id)[time < RISE ? "before" : "after"],
+      })),
+    ),
+  ],
+  [MONTHLY_INFLATION_URL, monthsSince(1992).map((fecha) => ({ fecha, valor: isRise(fecha) ? 150 : 0 }))],
+  [YEARLY_INFLATION_URL, monthsSince(1944).map((fecha) => ({ fecha, valor: fecha.startsWith("2024") ? 150 : 25 }))],
+  [COUNTRY_RISK_URL, daysSince(Date.UTC(1999, 0, 22)).map((time) => ({ fecha: toDay(time), valor: 800 }))],
+  // 3,65% a year: a deposit of 30 days pays 0,3%.
+  [DEPOSIT_RATES_URL, daysSince(Date.UTC(2011, 0, 3)).map((time) => ({ fecha: toDay(time), valor: 0.0365 }))],
+]);

@@ -3,6 +3,7 @@ import {
   DAY,
   barPath,
   inflationAxis,
+  lastPoint,
   linePath,
   linearTicks,
   logTicks,
@@ -259,5 +260,14 @@ describe("valueAt", () => {
     expect(valueAt(points, at("2026-01-06"))).toBeUndefined();
     expect(valueAt(points, at("2026-02-02"))).toBeUndefined();
     expect(valueAt([], at("2026-01-02"))).toBeUndefined();
+  });
+});
+
+describe("lastPoint", () => {
+  it("is the one of the day or the closest before it, even after a long time", () => {
+    const points = daily(10, 20);
+    expect(lastPoint(points, at("2026-01-01"))?.value).toBe(10);
+    expect(lastPoint(points, at("2026-06-01"))?.value).toBe(20);
+    expect(lastPoint(points, at("2025-12-31"))).toBeUndefined();
   });
 });

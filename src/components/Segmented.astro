@@ -15,7 +15,7 @@ interface Props {
 const { name, legend, options, value: first, ...attributes } = Astro.props;
 ---
 
-<fieldset class="flex w-fit gap-1 rounded-xl bg-gray-100 p-1 dark:bg-gray-700">
+<fieldset class="flex w-fit flex-wrap gap-1 rounded-xl bg-gray-100 p-1 dark:bg-gray-700">
   <legend class="sr-only">{legend}</legend>
   {
     options.map(({ value, label, short }) => (

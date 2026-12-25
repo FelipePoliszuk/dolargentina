@@ -3,11 +3,24 @@
 
 import { monthOf, monthStart, type Month, type Point } from "./chart";
 
+/** How much prices went up in a month, or in the twelve that end in it, in percent. */
+export interface Inflation {
+  month: Month;
+  value: number;
+}
+
 /** The level of prices in each month. Only the ratio between two of them means something. */
 export interface PriceIndex {
   first: Month;
   /** One level per month since `first`, with none missing. */
   levels: number[];
+}
+
+/** Turns the inflation of each month, with none missing, into levels of prices. */
+export function chainInflation(months: readonly Inflation[]): PriceIndex {
+  const levels = [1];
+  for (const { value } of months.slice(1)) levels.push(levels[levels.length - 1] * (1 + value / 100));
+  return { first: months[0].month, levels };
 }
 
 export const lastMonth = ({ first, levels }: PriceIndex): Month => first + levels.length - 1;

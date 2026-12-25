@@ -1,112 +1,96 @@
-import { barPath, inflationAxis, yearTicks } from "../lib/chart";
-import { formatLongMonth, formatPercent, formatPesos } from "../lib/format";
-import { fetchInflation, type YearInflation } from "../lib/history";
-import { setupChartCard, type Cursor, type Table, type View } from "./chart-card";
-import { bottomLabels, svg, valueGrid } from "./svg";
+import { monthStart, yearTicks, type Month, type TimeTick } from "../lib/chart";
+import { formatLongMonth, formatLongMonthYear, formatPercent, formatPesos } from "../lib/format";
+import { fetchYearlyInflation } from "../lib/history";
+import type { Inflation } from "../lib/price-index";
+import { drawBars } from "./bar-chart";
+import { setupChartCard, type Table } from "./chart-card";
 
-const MARGIN = { top: 24, right: 12, bottom: 28, left: 56 };
-const MAX_BAR = 32;
+interface Options {
+  id: string;
+  /** How many months each bar covers. */
+  months: number;
+  load: (options: { retry: boolean }) => Promise<Inflation[]>;
+  /** Dates for the axis, given the width of the space for each bar. */
+  ticks: (items: Inflation[], slot: number) => TimeTick[];
+  /** What each bar is, for the table: "Año". */
+  head: string;
+  /** Name of a period in the table. */
+  name: (item: Inflation) => string;
+  /** The same in fewer letters, for the label of the highest bar. */
+  shortName: (item: Inflation) => string;
+  /** When it was, after its value: "en 2025". */
+  when: (item: Inflation) => string;
+  /** What the value means. */
+  example: (item: Inflation) => string;
+}
 
-const isWholeYear = ({ month }: YearInflation) => month === 12;
-const lastMonth = ({ year, month }: YearInflation) => formatLongMonth(Date.UTC(year, month - 1));
-
-/** "en 2025", or "en los 12 meses hasta noviembre de 2026" for the current year. */
-const periodText = (item: YearInflation) =>
-  isWholeYear(item) ? `en ${item.year}` : `en los 12 meses hasta ${lastMonth(item)} de ${item.year}`;
-
-const inRange = (years: YearInflation[], range: string) =>
-  range === "all" ? years : years.slice(-Number(range));
-
-/** The bar chart with the inflation of each year. */
-export function setupInflationChart() {
-  const card = document.getElementById("inflation-chart");
+/** A bar chart with inflation. Its ranges are how many bars it shows. */
+function setupInflationChart({ id, months, load, ticks, head, name, shortName, when, example }: Options) {
+  const card = document.getElementById(id);
   const valueText = card?.querySelector<HTMLElement>("[data-value]");
   const period = card?.querySelector<HTMLElement>("[data-period]");
-  const example = card?.querySelector<HTMLElement>("[data-example]");
-  if (!valueText || !period || !example) return;
+  const exampleText = card?.querySelector<HTMLElement>("[data-example]");
+  if (!valueText || !period || !exampleText) return;
 
-  const draw = (years: YearInflation[], { canvas, width, height, range, log }: View): Cursor => {
-    const shown = inRange(years, range);
-    const values = shown.map(({ value }) => value);
-    const highest = shown[values.indexOf(Math.max(...values))];
-    const plot = { left: MARGIN.left, right: width - MARGIN.right, top: MARGIN.top, bottom: height - MARGIN.bottom };
-    const axis = inflationAxis(Math.min(...values), highest.value, log, plot);
-    const base = axis.y(0);
+  const inRange = (items: Inflation[], range: string) => (range === "all" ? items : items.slice(-Number(range)));
 
-    const slot = (plot.right - plot.left) / shown.length;
-    const barWidth = Math.min(MAX_BAR, slot > 6 ? slot - 2 : slot * 0.7);
-    const center = (year: number) => plot.left + (year - shown[0].year + 0.5) * slot;
-    const ticks = yearTicks(shown.map(({ year }) => year), slot, 40);
-
-    const bars = shown.map(({ year, value }) => {
-      // At least one pixel, so a year with almost no inflation is not a gap.
-      const end = value < 0 ? Math.max(axis.y(value), base + 1) : Math.min(axis.y(value), base - 1);
-      return svg("path", {
-        d: barPath(center(year) - barWidth / 2, barWidth, base, end),
-        class: "fill-gray-500 data-active:fill-gray-900 dark:fill-gray-400 dark:data-active:fill-white",
-      });
-    });
-    // Kept away from the sides, where half of the text would not fit.
-    const labelX = Math.min(Math.max(center(highest.year), plot.left + 50), plot.right - 50);
-    canvas.append(
-      valueGrid(axis, plot, (value) => formatPercent(value, 0)),
-      bottomLabels(ticks.map((year) => ({ x: center(year), label: String(year) })), height - 8),
-      ...bars,
-      svg("line", {
-        x1: plot.left,
-        x2: plot.right,
-        y1: base,
-        y2: base,
-        class: "stroke-gray-400 dark:stroke-gray-500",
-      }),
-      svg(
-        "text",
-        {
-          x: labelX,
-          y: axis.y(highest.value) - 8,
-          "text-anchor": "middle",
-          class: "fill-gray-900 text-xs font-semibold dark:fill-white",
+  setupChartCard<Inflation[]>({
+    id,
+    load,
+    draw(data, view) {
+      const items = inRange(data, view.range);
+      return drawBars(view, {
+        items,
+        months,
+        ticks: (slot) => ticks(items, slot),
+        name: shortName,
+        show(item) {
+          valueText.textContent = formatPercent(item.value);
+          period.textContent = when(item);
+          exampleText.textContent = example(item);
         },
-        `${highest.year}: ${formatPercent(highest.value)}`,
-      ),
-    );
-
-    return {
-      count: shown.length,
-      nearest: (pixel) => Math.floor((pixel - plot.left) / slot),
-      show(position) {
-        bars.forEach((bar, i) => bar.toggleAttribute("data-active", i === position));
-        const item = shown[position];
-        valueText.textContent = formatPercent(item.value);
-        period.textContent = periodText(item);
-        example.textContent = `Lo que valía ${formatPesos(100, 0)} pasó a ${formatPesos(100 + item.value)}.`;
-      },
-      describe(position) {
-        const item = shown[position];
-        return `${formatPercent(item.value)} ${periodText(item)}`;
-      },
-    };
-  };
-
-  const table = (years: YearInflation[], range: string): Table => ({
-    head: ["Año", "Inflación"],
-    rows: inRange(years, range)
-      .map((item) => [
-        isWholeYear(item) ? String(item.year) : `${item.year} (a ${lastMonth(item)})`,
-        formatPercent(item.value),
-      ])
-      .toReversed(),
-  });
-
-  setupChartCard<YearInflation[]>({
-    id: "inflation-chart",
-    load: fetchInflation,
-    draw,
-    table,
+        describe: (item) => `${formatPercent(item.value)} ${when(item)}`,
+      });
+    },
+    table: (data, range): Table => ({
+      head: [head, "Inflación"],
+      rows: inRange(data, range)
+        .map((item) => [name(item), formatPercent(item.value)])
+        .toReversed(),
+    }),
     onError() {
       valueText.textContent = "Sin datos";
       period.textContent = "";
-      example.textContent = "";
+      exampleText.textContent = "";
     },
+  });
+}
+
+const yearOf = (month: Month) => Math.floor(month / 12);
+/** Whether the twelve months are those of a year, which is not so in the current one. */
+const isWholeYear = ({ month }: Inflation) => month % 12 === 11;
+
+/** The chart with the inflation of each year. */
+export function setupInflationCharts() {
+  setupInflationChart({
+    id: "inflation-chart",
+    months: 12,
+    load: fetchYearlyInflation,
+    ticks: (items, slot) =>
+      yearTicks(items.map(({ month }) => yearOf(month)), slot, 40).map((year) => ({
+        time: monthStart(year * 12),
+        label: String(year),
+      })),
+    head: "Año",
+    name: (item) =>
+      isWholeYear(item)
+        ? String(yearOf(item.month))
+        : `${yearOf(item.month)} (a ${formatLongMonth(monthStart(item.month))})`,
+    shortName: ({ month }) => String(yearOf(month)),
+    when: (item) =>
+      isWholeYear(item)
+        ? `en ${yearOf(item.month)}`
+        : `en los 12 meses hasta ${formatLongMonthYear(monthStart(item.month))}`,
+    example: ({ value }) => `Lo que valía ${formatPesos(100, 0)} pasó a ${formatPesos(100 + value)}.`,
   });
 }

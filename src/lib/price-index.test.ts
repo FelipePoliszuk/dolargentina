@@ -1,6 +1,14 @@
 import { describe, expect, it } from "vitest";
 import { DAY, monthOf } from "./chart";
-import { adjustPrices, growthByYear, lastMonth, levelAt, usesDoubtfulData, type PriceIndex } from "./price-index";
+import {
+  adjustPrices,
+  chainInflation,
+  growthByYear,
+  lastMonth,
+  levelAt,
+  usesDoubtfulData,
+  type PriceIndex,
+} from "./price-index";
 
 const month = (year: number, number: number) => monthOf(Date.UTC(year, number - 1));
 
@@ -10,6 +18,13 @@ const index: PriceIndex = { first: month(2026, 1), levels: [1, 2, 3] };
 const JANUARY = Date.UTC(2026, 0, 16, 12);
 const FEBRUARY = Date.UTC(2026, 1, 15);
 const MARCH = Date.UTC(2026, 2, 16, 12);
+
+describe("chainInflation", () => {
+  it("multiplies the inflation of each month", () => {
+    const months = [25, 50, 10].map((value, i) => ({ month: month(2026, 9 + i), value }));
+    expect(chainInflation(months)).toEqual({ first: month(2026, 9), levels: [1, 1.5, 1.5 * 1.1] });
+  });
+});
 
 describe("lastMonth", () => {
   it("is the last one with a level", () => {

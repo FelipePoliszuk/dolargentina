@@ -1,7 +1,7 @@
 import { failureMessage, fetchRates, type Rates } from "../lib/rates";
 import { setupCalculator } from "./calculator";
 import { setupDollarChart } from "./dollar-chart";
-import { setupInflationChart } from "./inflation-chart";
+import { setupInflationCharts } from "./inflation-chart";
 import { renderQuotes, renderStatus } from "./quotes";
 import { setupRiskChart } from "./risk-chart";
 import { setupTabs } from "./tabs";
@@ -10,7 +10,7 @@ const REFRESH_MS = 60_000;
 
 const tabs = setupTabs();
 setupDollarChart();
-setupInflationChart();
+setupInflationCharts();
 setupRiskChart();
 const calculator = setupCalculator(tabs);
 const retryButton = document.querySelector<HTMLButtonElement>("#rates-retry");

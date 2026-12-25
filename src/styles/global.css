@@ -32,6 +32,19 @@
     --dollar-mayorista: #ee7fac;
     --dollar-cripto: #ec4647;
     --dollar-solidario: #6a4ce2;
+
+    /* Days of each government in the charts, by its color in
+       src/data/terms.ts. They are pale so the lines stand out over them. */
+    --term-gray: #e9ebee;
+    --term-red: #ffe6e5;
+    --term-orange: #ffe8d6;
+    --term-yellow: #fff5c2;
+    --term-green: #daf5de;
+    --term-teal: #cff7f0;
+    --term-cyan: #d2f3ff;
+    --term-blue: #e2eeff;
+    --term-violet: #eee9ff;
+    --term-pink: #ffe4f2;
   }
 
   :root.dark {
@@ -43,5 +56,16 @@
     --dollar-mayorista: #e24d8b;
     --dollar-cripto: #eb6263;
     --dollar-solidario: #9887ef;
+
+    --term-gray: #323c4c;
+    --term-red: #502e2e;
+    --term-orange: #4c331d;
+    --term-yellow: #403919;
+    --term-green: #25412b;
+    --term-teal: #14423d;
+    --term-cyan: #163f4b;
+    --term-blue: #273a53;
+    --term-violet: #3b3451;
+    --term-pink: #4c2e3f;
   }
 }

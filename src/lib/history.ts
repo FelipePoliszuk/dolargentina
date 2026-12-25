@@ -163,7 +163,7 @@ function lastWeekday(): number {
 export const fetchDollarHistory = (options: Options = {}): Promise<DollarHistory> =>
   fetchSeries(DOLLAR_HISTORY_URL, parseDollarHistory, (history) => lastDay(history) >= yesterday(), options);
 
-/** It has no values on weekends, when the markets are closed. */
+/** Since 2025 the source adds no values on weekends, when the markets are closed. */
 export const fetchCountryRisk = (options: Options = {}): Promise<Point[]> =>
   fetchSeries(
     COUNTRY_RISK_URL,

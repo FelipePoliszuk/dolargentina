@@ -1,6 +1,6 @@
-import { monthStart, yearTicks, type Month, type TimeTick } from "../lib/chart";
-import { formatLongMonth, formatLongMonthYear, formatPercent, formatPesos } from "../lib/format";
-import { fetchYearlyInflation } from "../lib/history";
+import { monthStart, timeTicks, yearTicks, type Month, type TimeTick } from "../lib/chart";
+import { formatLongMonth, formatLongMonthYear, formatMonthYear, formatPercent, formatPesos } from "../lib/format";
+import { fetchMonthlyInflation, fetchYearlyInflation } from "../lib/history";
 import type { Inflation } from "../lib/price-index";
 import { drawBars } from "./bar-chart";
 import { setupChartCard, type Table } from "./chart-card";
@@ -70,8 +70,25 @@ const yearOf = (month: Month) => Math.floor(month / 12);
 /** Whether the twelve months are those of a year, which is not so in the current one. */
 const isWholeYear = ({ month }: Inflation) => month % 12 === 11;
 
-/** The chart with the inflation of each year. */
+/** The charts with the inflation of each month and of each year. */
 export function setupInflationCharts() {
+  setupInflationChart({
+    id: "monthly-inflation-chart",
+    months: 1,
+    load: fetchMonthlyInflation,
+    ticks: (items, slot) =>
+      timeTicks(
+        monthStart(items[0].month),
+        monthStart(items[items.length - 1].month),
+        Math.min(16, Math.floor((items.length * slot) / 52)),
+      ),
+    head: "Mes",
+    name: ({ month }) => formatLongMonthYear(monthStart(month)),
+    shortName: ({ month }) => formatMonthYear(monthStart(month)),
+    when: ({ month }) => `en ${formatLongMonthYear(monthStart(month))}`,
+    example: ({ value }) => `Doce meses así acumulan ${formatPercent(((1 + value / 100) ** 12 - 1) * 100)}.`,
+  });
+
   setupInflationChart({
     id: "inflation-chart",
     months: 12,

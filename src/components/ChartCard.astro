@@ -13,10 +13,10 @@ interface Props {
   range: string;
   /** What the reader moves along the chart: "Fecha" or "Año". */
   cursor: string;
-  /** What the logarithmic scale changes, shown while it is on. */
-  logNote: string;
+  /** What the logarithmic scale changes, shown while it is on. Without it the chart has no such scale. */
+  logNote?: string;
   /** Shown with the whole range and the usual scale, to suggest the other one. */
-  allNote: string;
+  allNote?: string;
 }
 
 const { id, title, ranges, range, cursor, logNote, allNote } = Astro.props;
@@ -30,7 +30,7 @@ const overlay = "absolute inset-0 flex flex-col items-center justify-center gap-
 
   <div class="mt-4 flex flex-wrap items-center gap-x-6 gap-y-3">
     <Segmented name={`${id}-range`} legend="Período" options={ranges} value={range} data-range />
-    <Checkbox data-log>Escala logarítmica</Checkbox>
+    {logNote && <Checkbox data-log>Escala logarítmica</Checkbox>}
     <slot name="options" />
     <Checkbox data-terms checked>Presidentes</Checkbox>
   </div>
@@ -81,7 +81,7 @@ const overlay = "absolute inset-0 flex flex-col items-center justify-center gap-
     <summary class="w-fit cursor-pointer text-sm font-medium">Ver los datos en una tabla</summary>
     <div class="mt-3 max-h-96 overflow-auto pr-3" role="region" aria-label={`Datos: ${title}`} tabindex="0">
       <table
-        class="w-full text-right text-sm whitespace-nowrap [&_td]:py-2 [&_td]:pl-4 [&_th]:py-2 [&_th]:font-semibold [&_th:first-child]:text-left [&_th:not(:first-child)]:pl-4"
+        class="w-full text-right text-sm whitespace-nowrap [&_td]:py-2 [&_td]:pl-4 [&_th]:py-2 [&_th]:font-semibold [&_th]:first-letter:uppercase [&_th:first-child]:text-left [&_th:not(:first-child)]:pl-4"
       >
         <thead class="sticky top-0 bg-white dark:bg-gray-800"></thead>
         <tbody class="divide-y divide-gray-200 dark:divide-gray-700"></tbody>

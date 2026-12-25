@@ -63,6 +63,34 @@ const day = new Intl.DateTimeFormat(LOCALE, { timeZone: "UTC", day: "numeric", m
 /** A day such as "2026-12-04" as "4 de diciembre". */
 export const formatDay = (isoDate: string): string => day.format(new Date(`${isoDate}T00:00:00Z`));
 
+// The charts work with days as numbers: the midnight, in UTC, that starts
+// each one. The same rule as above applies.
+const dayFormatter = (options: Intl.DateTimeFormatOptions) => {
+  const format = new Intl.DateTimeFormat(LOCALE, { ...options, timeZone: "UTC" });
+  return (time: number): string => format.format(time);
+};
+
+/** "23 de diciembre de 2026" */
+export const formatLongDay = dayFormatter({ day: "numeric", month: "long", year: "numeric" });
+/** "23/12/2026" */
+export const formatNumericDay = dayFormatter({ day: "2-digit", month: "2-digit", year: "numeric" });
+/** "23 dic" */
+export const formatDayMonth = dayFormatter({ day: "numeric", month: "short" });
+/** "dic 2026" */
+export const formatMonthYear = dayFormatter({ month: "short", year: "numeric" });
+/** "dic" */
+export const formatMonth = dayFormatter({ month: "short" });
+/** "diciembre" */
+export const formatLongMonth = dayFormatter({ month: "long" });
+
+/** A percentage in the Argentine format: 211.4 is "211,4%". */
+export const formatPercent = (value: number, decimals = 1): string =>
+  new Intl.NumberFormat(LOCALE, {
+    style: "percent",
+    minimumFractionDigits: decimals,
+    maximumFractionDigits: decimals,
+  }).format(value / 100);
+
 /** What one dollar buys of a currency, for example "US$ 1 = zł 4,1191". */
 export function formatPerDollar(perDollar: number, currency: CurrencyCode): string {
   const options = { ...currencyOptions(currency), minimumFractionDigits: 4, maximumFractionDigits: 4 };

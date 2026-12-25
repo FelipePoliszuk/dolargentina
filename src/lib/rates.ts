@@ -123,8 +123,12 @@ export function latestUpdate(rates: Rates): Date | null {
 /** Requests that take longer than this are aborted. */
 export const TIMEOUT_MS = 10_000;
 
-async function fetchJson(url: string, fetchFn: typeof fetch): Promise<unknown> {
-  const response = await fetchFn(url, { signal: AbortSignal.timeout(TIMEOUT_MS) });
+export async function fetchJson(
+  url: string,
+  fetchFn: typeof fetch,
+  options: RequestInit = {},
+): Promise<unknown> {
+  const response = await fetchFn(url, { signal: AbortSignal.timeout(TIMEOUT_MS), ...options });
   if (!response.ok) {
     throw new Error(`${new URL(url).host} responded ${response.status} for ${url}`);
   }

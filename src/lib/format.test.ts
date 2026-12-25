@@ -5,6 +5,13 @@ import {
   formatAmount,
   formatDateTime,
   formatDay,
+  formatDayMonth,
+  formatLongDay,
+  formatLongMonth,
+  formatMonth,
+  formatMonthYear,
+  formatNumericDay,
+  formatPercent,
   formatPerDollar,
   formatPesos,
   parseAmount,
@@ -63,6 +70,31 @@ describe("formatDay", () => {
   it("shows the same day in any time zone", () => {
     expect(formatDay("2026-12-04")).toBe("4 de diciembre");
     expect(formatDay("2027-01-01")).toBe("1 de enero");
+  });
+});
+
+describe("the dates of the charts", () => {
+  const time = Date.UTC(2026, 11, 23);
+
+  it("write the same day in every length", () => {
+    expect(formatLongDay(time)).toBe("23 de diciembre de 2026");
+    expect(formatNumericDay(time)).toBe("23/12/2026");
+    expect(formatDayMonth(time)).toBe("23 dic");
+    expect(formatMonthYear(time)).toBe("dic 2026");
+    expect(formatMonth(time)).toBe("dic");
+    expect(formatLongMonth(time)).toBe("diciembre");
+  });
+});
+
+describe("formatPercent", () => {
+  it("uses the Argentine separators", () => {
+    expect(plain(formatPercent(211.4))).toBe("211,4%");
+    expect(plain(formatPercent(4923.6))).toBe("4.923,6%");
+    expect(plain(formatPercent(-1.8))).toBe("-1,8%");
+  });
+
+  it("can leave the decimals out", () => {
+    expect(plain(formatPercent(2000, 0))).toBe("2.000%");
   });
 });
 

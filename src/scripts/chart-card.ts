@@ -1,4 +1,4 @@
-// What both chart cards share: they ask for their data when they are first
+// What the chart cards share: they ask for their data when they are first
 // seen, draw again when something changes, and let the reader move along
 // the chart with the pointer or the keyboard. See ChartCard.astro.
 

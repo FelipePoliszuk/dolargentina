@@ -3,6 +3,7 @@ import Calculator from "./Calculator.astro";
 import DollarChart from "./DollarChart.astro";
 import InflationChart from "./InflationChart.astro";
 import RateCard from "./RateCard.astro";
+import RiskChart from "./RiskChart.astro";
 import { CURRENCIES, DOLLAR_RATES, ECB_CURRENCIES, quoteKey } from "../data/rates";
 
 // Each tab controls the panel with the same id: tab-dolar shows panel-dolar.
@@ -111,5 +112,6 @@ const grid = "grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3";
   >
     <DollarChart />
     <InflationChart />
+    <RiskChart />
   </div>
 </main>

@@ -1,12 +1,15 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
+  COUNTRY_RISK_URL,
   DOLLAR_HISTORY_URL,
   INFLATION_URL,
   MONTHLY_INFLATION_URL,
+  fetchCountryRisk,
   fetchDollarHistory,
   fetchInflation,
   fetchPriceIndex,
   lastDay,
+  parseCountryRisk,
   parseDollarHistory,
   parseInflation,
   parsePriceIndex,
@@ -57,6 +60,27 @@ describe("parseDollarHistory", () => {
 
   it.each([null, {}, [], "error", [{ casa: "blue" }]])("rejects %j", (data) => {
     expect(() => parseDollarHistory(data)).toThrow("ArgentinaDatos");
+  });
+});
+
+describe("parseCountryRisk", () => {
+  it("makes a series, oldest first, with the usable rows", () => {
+    const points = parseCountryRisk([
+      { valor: 791, fecha: "2026-12-24" },
+      { valor: 0, fecha: "2026-12-23" },
+      { valor: "793", fecha: "2026-12-22" },
+      { valor: 785, fecha: "2026-12-21" },
+      { valor: 785, fecha: "21/12/2026" },
+      null,
+    ]);
+    expect(points).toEqual([
+      { time: Date.UTC(2026, 11, 21), value: 785 },
+      { time: Date.UTC(2026, 11, 24), value: 791 },
+    ]);
+  });
+
+  it.each([null, {}, [], [{ fecha: "2026-12-24" }]])("rejects %j", (data) => {
+    expect(() => parseCountryRisk(data)).toThrow("ArgentinaDatos");
   });
 });
 
@@ -177,6 +201,37 @@ describe("fetching the series", () => {
     const { fetchFn, requests } = server(blue("2026-12-23"));
     await fetchDollarHistory({ fetchFn, retry: true });
     expect(requests.map(({ cache }) => cache)).toEqual(["reload"]);
+  });
+
+  it("counts the days in Buenos Aires", async () => {
+    // Still December 24 there: the price of the 23rd is the last one.
+    vi.setSystemTime(new Date("2026-12-25T02:59:00Z"));
+    const before = server(blue("2026-12-23"));
+    await fetchDollarHistory({ fetchFn: before.fetchFn });
+    expect(before.requests).toHaveLength(1);
+
+    vi.setSystemTime(new Date("2026-12-25T03:00:00Z"));
+    const after = server(blue("2026-12-23"), blue("2026-12-24"));
+    await fetchDollarHistory({ fetchFn: after.fetchFn });
+    expect(after.requests).toHaveLength(2);
+  });
+
+  it.each([
+    ["Friday", "2026-12-18T15:00:00Z", "2026-12-17"],
+    ["Saturday", "2026-12-19T15:00:00Z", "2026-12-18"],
+    ["Sunday", "2026-12-20T15:00:00Z", "2026-12-18"],
+    ["Monday", "2026-12-21T15:00:00Z", "2026-12-18"],
+    ["Tuesday", "2026-12-22T15:00:00Z", "2026-12-21"],
+  ])("on a %s it expects the country risk of the last weekday", async (_, now, last) => {
+    vi.setSystemTime(new Date(now));
+    const risk = (day: string) => [{ valor: 791, fecha: day }];
+    const current = server(risk(last));
+    await fetchCountryRisk({ fetchFn: current.fetchFn });
+    expect(current.requests).toEqual([{ url: COUNTRY_RISK_URL, cache: "force-cache" }]);
+
+    const old = server(risk("2026-12-16"), risk(last));
+    expect(await fetchCountryRisk({ fetchFn: old.fetchFn })).toEqual([{ time: Date.parse(last), value: 791 }]);
+    expect(old.requests.map(({ cache }) => cache)).toEqual(["force-cache", "default"]);
   });
 
   it("asks for the monthly inflation again only when another month may be out", async () => {

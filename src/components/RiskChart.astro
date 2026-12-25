@@ -1,0 +1,37 @@
+---
+import ChartCard from "./ChartCard.astro";
+import ValueSkeleton from "./ValueSkeleton.astro";
+import { DAILY_RANGES } from "../data/ranges";
+
+const link = "underline underline-offset-2 hover:text-gray-900 dark:hover:text-white";
+---
+
+<ChartCard
+  id="risk-chart"
+  title="Riesgo país"
+  ranges={DAILY_RANGES}
+  range="60"
+  cursor="Fecha"
+  logNote="En esta escala, la misma altura es siempre el mismo aumento en porcentaje: de 500 a 1.000 puntos sube igual que de 2.000 a 4.000."
+  allNote="El default, de fines de 2001 a 2005, deja muy bajos los demás años. Con la escala logarítmica se distinguen."
+>
+  <Fragment slot="intro">
+    Cuánto más interés pagan los bonos argentinos en dólares que los de Estados Unidos, según el índice de J.P. Morgan.
+    Cuanto más alto, más le cuesta al país pedir prestado.
+  </Fragment>
+
+  <Fragment slot="values">
+    {/* Room for two lines on phones, as in the inflation chart. */}
+    <p class="min-h-14 sm:min-h-8">
+      <strong class="text-2xl" data-value><ValueSkeleton class="w-32" /></strong>{" "}
+      <span data-date></span>
+    </p>
+    <p class="min-h-10 text-sm text-gray-600 sm:min-h-6 sm:text-base dark:text-gray-300" data-example></p>
+  </Fragment>
+
+  <Fragment slot="source">
+    Datos de <a class={link} target="_blank" rel="noopener noreferrer" href="https://argentinadatos.com">ArgentinaDatos</a>.
+    Las caídas de junio de 2005 y septiembre de 2020 no son mejoras de un día: después de cada canje de deuda, el índice
+    dejó de medir los bonos viejos y pasó a medir los nuevos.
+  </Fragment>
+</ChartCard>

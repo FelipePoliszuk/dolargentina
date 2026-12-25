@@ -189,6 +189,10 @@ export function tableDays(start: number, end: number): number[] {
   return days;
 }
 
+/** The points from a day to another, both included. */
+export const pointsBetween = (points: readonly Point[], start: number, end: number): Point[] =>
+  points.filter(({ time }) => time >= start && time <= end);
+
 /** Splits a series where data is missing. */
 export function segments(points: readonly Point[]): Point[][] {
   const parts: Point[][] = [];

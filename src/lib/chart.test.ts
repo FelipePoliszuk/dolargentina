@@ -6,7 +6,10 @@ import {
   linePath,
   linearTicks,
   logTicks,
+  monthOf,
+  monthStart,
   monthsBefore,
+  pointsBetween,
   priceAxis,
   scale,
   segments,
@@ -178,6 +181,26 @@ describe("tableDays", () => {
     const list = days(tableDays(at("2011-01-03"), at("2026-12-23")));
     expect(list.slice(0, 3)).toEqual(["2026-12-23", "2025-12-31", "2024-12-31"]);
     expect(list.at(-1)).toBe("2011-12-31");
+  });
+});
+
+describe("monthOf and monthStart", () => {
+  it("take a day to its month and back to the first day", () => {
+    const month = monthOf(Date.UTC(2026, 11, 24));
+    expect(monthStart(month)).toBe(Date.UTC(2026, 11, 1));
+    expect(monthStart(month + 1)).toBe(Date.UTC(2027, 0, 1));
+  });
+
+  it("put the last day of a month and the first of the next one in a row", () => {
+    expect(monthOf(Date.UTC(2020, 1, 1)) - monthOf(Date.UTC(2020, 0, 31))).toBe(1);
+  });
+});
+
+describe("pointsBetween", () => {
+  it("includes both ends", () => {
+    const points = [1, 2, 3, 4].map((day) => ({ time: day * DAY, value: day }));
+    expect(pointsBetween(points, 2 * DAY, 3 * DAY)).toEqual(points.slice(1, 3));
+    expect(pointsBetween(points, 5 * DAY, 9 * DAY)).toEqual([]);
   });
 });
 

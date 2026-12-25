@@ -3,7 +3,7 @@
  * the arrow keys, Home and End move between tabs and select them. Only
  * the selected tab is in the Tab order, so Tab goes on to its panel.
  *
- * The selected tab is kept in the URL hash (#monedas, #calculadora), so
+ * The selected tab is kept in the URL hash (#monedas, #graficos), so
  * a link or a reload opens the same tab. The first tab has no hash.
  */
 export function setupTabs() {

@@ -18,4 +18,30 @@
     @apply text-white;
     color-scheme: dark;
   }
+
+  /* Line of each dollar type in the history chart, by its id in
+     src/data/rates.ts. Both sets were checked against the background of the
+     cards and with simulated color blindness. The most different colors went
+     to the lines that run closest together, such as oficial and mayorista. */
+  :root {
+    --dollar-oficial: #008a17;
+    --dollar-blue: #257de0;
+    --dollar-bolsa: #00b894;
+    --dollar-contadoconliqui: #f2a600;
+    --dollar-tarjeta: #f47230;
+    --dollar-mayorista: #ee7fac;
+    --dollar-cripto: #ec4647;
+    --dollar-solidario: #6a4ce2;
+  }
+
+  :root.dark {
+    --dollar-oficial: #0aac23;
+    --dollar-blue: #338ced;
+    --dollar-bolsa: #00a888;
+    --dollar-contadoconliqui: #d28e05;
+    --dollar-tarjeta: #e76624;
+    --dollar-mayorista: #e24d8b;
+    --dollar-cripto: #eb6263;
+    --dollar-solidario: #9887ef;
+  }
 }

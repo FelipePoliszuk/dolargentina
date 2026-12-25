@@ -1,5 +1,7 @@
 ---
 import Calculator from "./Calculator.astro";
+import DollarChart from "./DollarChart.astro";
+import InflationChart from "./InflationChart.astro";
 import RateCard from "./RateCard.astro";
 import { CURRENCIES, DOLLAR_RATES, ECB_CURRENCIES, quoteKey } from "../data/rates";
 
@@ -8,6 +10,7 @@ const tabs = [
   { id: "dolar", label: "Dólar" },
   { id: "monedas", label: "Otras monedas" },
   { id: "calculadora", label: "Calculadora" },
+  { id: "graficos", label: "Gráficos" },
 ];
 
 const tabButton =
@@ -43,7 +46,7 @@ const grid = "grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3";
   <div
     role="tablist"
     aria-label="Secciones"
-    class="mx-4 flex gap-1 rounded-xl bg-white p-1 shadow-sm sm:inline-flex dark:bg-gray-800"
+    class="mx-4 grid grid-cols-2 gap-1 rounded-xl bg-white p-1 shadow-sm min-[24rem]:flex sm:inline-flex dark:bg-gray-800"
   >
     {
       tabs.map(({ id, label }, index) => (
@@ -97,5 +100,16 @@ const grid = "grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3";
 
   <div id="panel-calculadora" role="tabpanel" aria-labelledby="tab-calculadora" hidden class={panel}>
     <Calculator />
+  </div>
+
+  <div
+    id="panel-graficos"
+    role="tabpanel"
+    aria-labelledby="tab-graficos"
+    hidden
+    class:list={[panel, "space-y-4"]}
+  >
+    <DollarChart />
+    <InflationChart />
   </div>
 </main>

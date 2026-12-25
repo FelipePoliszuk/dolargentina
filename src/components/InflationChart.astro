@@ -1,0 +1,49 @@
+---
+import ChartCard from "./ChartCard.astro";
+import ValueSkeleton from "./ValueSkeleton.astro";
+
+// In years.
+const ranges = [
+  { value: "10", label: "10 años" },
+  { value: "30", label: "30 años" },
+  { value: "all", label: "Todo" },
+];
+const link = "underline underline-offset-2 hover:text-gray-900 dark:hover:text-white";
+---
+
+<ChartCard
+  id="inflation-chart"
+  title="Inflación año por año"
+  ranges={ranges}
+  range="30"
+  cursor="Año"
+  logNote="Esta escala comprime los valores más altos, para que los demás años se distingan al lado de la hiperinflación de 1989 y 1990."
+  allNote="La hiperinflación de 1989 y 1990 deja muy bajas las barras de los demás años. Con la escala logarítmica se distinguen."
+>
+  <Fragment slot="intro">
+    Cuánto subieron los precios en los 12 meses que terminan en diciembre de cada año. Hay datos desde 1944.
+  </Fragment>
+
+  <Fragment slot="values">
+    {/* Room for two lines on phones, so the chart does not move when a year
+        with a shorter text is chosen. */}
+    <p class="min-h-14 sm:min-h-8">
+      <strong class="mr-1 text-2xl" data-value><ValueSkeleton /></strong><span data-period></span>
+    </p>
+    <p class="min-h-6 text-sm text-gray-600 sm:text-base dark:text-gray-300" data-example></p>
+  </Fragment>
+
+  <Fragment slot="source">
+    Serie del Banco Central con datos del INDEC, tomada de <a
+      class={link}
+      target="_blank"
+      rel="noopener noreferrer"
+      href="https://argentinadatos.com">ArgentinaDatos</a
+    >. El INDEC <a
+      class={link}
+      target="_blank"
+      rel="noopener noreferrer"
+      href="https://www.indec.gob.ar/uploads/informesdeprensa/EPH_cont_4trim16.pdf">pide tomar con reservas</a
+    > las series que publicó entre 2007 y 2015.
+  </Fragment>
+</ChartCard>

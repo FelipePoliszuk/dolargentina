@@ -62,7 +62,7 @@ export const RESPONSES = new Map<string, unknown>([
   ],
   [ECB_URL, { base: "USD", date: "2026-12-23", rates: { GBP: 0.8, PLN: 4 } }],
   [DOLLAR_HISTORY_URL, DOLLAR_HISTORY.flatMap(({ id }) => historyOf(id))],
-  [dollarPricesUrl("blue"), historyOf("blue")],
+  ...DOLLAR_RATES.map(({ id }): [string, unknown] => [dollarPricesUrl(id), historyOf(id)]),
   [MONTHLY_INFLATION_URL, monthsSince(1992).map((fecha) => ({ fecha, valor: isRise(fecha) ? 150 : 0 }))],
   [YEARLY_INFLATION_URL, monthsSince(1944).map((fecha) => ({ fecha, valor: fecha.startsWith("2024") ? 150 : 25 }))],
   [COUNTRY_RISK_URL, daysSince(Date.UTC(1999, 0, 22)).map((time) => ({ fecha: toDay(time), valor: 800 }))],

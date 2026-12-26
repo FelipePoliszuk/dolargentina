@@ -1,0 +1,69 @@
+---
+import type { InferGetStaticPropsType } from "astro";
+import DollarNav from "../components/DollarNav.astro";
+import FeaturedRate from "../components/FeaturedRate.astro";
+import Footer from "../components/Footer.astro";
+import Header from "../components/Header.astro";
+import RatesStatus from "../components/RatesStatus.astro";
+import { GUIDES, REVIEWED } from "../data/guides";
+import { DOLLAR_RATES } from "../data/rates";
+import Layout from "../layouts/Layout.astro";
+import { formatLongDay } from "../lib/format";
+
+// A page for each dollar: its price, its history, what it is and who can buy it.
+export const getStaticPaths = () =>
+  DOLLAR_RATES.map(({ id, name, path }) => ({ params: { dollar: path.slice(1) }, props: { id, name } }));
+
+type Props = InferGetStaticPropsType<typeof getStaticPaths>;
+
+const { id, name } = Astro.props;
+const { summary, what, who, versus, sources } = GUIDES[id];
+const sections = [
+  { title: "Qué es", text: what },
+  { title: "Quién lo puede comprar", text: who },
+  versus,
+];
+---
+
+<Layout title={`${name} hoy: precio, qué es e historial - Dolargentina`} description={`${summary} Precio de hoy, gráfico y quién lo puede comprar.`}>
+  <Header section="dolar" />
+  <main class="container mx-auto flex-1 pt-1 sm:pt-2">
+    <RatesStatus />
+    <div class="space-y-4 p-4">
+      <DollarNav current={id} />
+      <FeaturedRate id={id} title={name} page />
+      <div class="grid gap-4 lg:grid-cols-3">
+        {
+          sections.map(({ title, text }) => (
+            <section class="rounded-2xl bg-white p-5 sm:p-6 dark:bg-gray-800">
+              <h2 class="text-lg font-bold">{title}</h2>
+              <p class="mt-2 text-pretty">{text}</p>
+            </section>
+          ))
+        }
+      </div>
+      <p class="max-w-3xl text-sm text-pretty text-gray-600 dark:text-gray-300">
+        Las reglas cambian seguido. Estas se revisaron el {formatLongDay(Date.parse(REVIEWED))} en {
+          sources.map((source, i) => (
+            <Fragment>
+              {i > 0 && " y en "}
+              <a
+                class="underline underline-offset-2 hover:text-gray-900 dark:hover:text-white"
+                target="_blank"
+                rel="noopener noreferrer"
+                href={source.url}
+              >
+                {source.name}
+              </a>
+            </Fragment>
+          ))
+        }. Es información general, no una recomendación para comprar.
+      </p>
+    </div>
+  </main>
+  <Footer />
+</Layout>
+
+<script>
+  import "../scripts/dollar";
+</script>

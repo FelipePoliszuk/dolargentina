@@ -22,7 +22,7 @@ test("shows both prices of each dollar, in the time of Argentina", async ({ page
 test("shows the last year of the featured dollar", async ({ page }) => {
   await page.goto("/");
   const blue = card(page, "Dólar blue");
-  const chart = blue.getByRole("img", { name: /^Dólar blue en el último año: .* más bajo fue \$ 400,00 / });
+  const chart = blue.getByRole("img", { name: /^Dólar blue, último año: .* más bajo fue \$ 400,00 / });
   await expect(chart).toBeVisible();
 
   await chart.hover({ position: { x: 5, y: 60 } });
@@ -42,7 +42,7 @@ test("does not ask for the last year in another tab", async ({ page }) => {
   expect(requests).not.toContain(dollarPricesUrl("blue"));
 
   await page.getByRole("tab", { name: "Dólar", exact: true }).click();
-  await expect(card(page, "Dólar blue").getByRole("img", { name: /^Dólar blue en el último año/ })).toBeVisible();
+  await expect(card(page, "Dólar blue").getByRole("img", { name: /^Dólar blue, último año/ })).toBeVisible();
 });
 
 test("prices the pound and the zloty with the official dollar", async ({ page }) => {
@@ -67,7 +67,7 @@ test("says that the prices could not load, and tries again", async ({ page, down
   down.clear();
   await warning.getByRole("button", { name: "Reintentar" }).click();
   await expect(card(page, "Dólar blue").getByRole("definition")).toHaveText(["$ 400,00", "$ 300,00"]);
-  await expect(card(page, "Dólar blue").getByRole("img", { name: /^Dólar blue en el último año/ })).toBeVisible();
+  await expect(card(page, "Dólar blue").getByRole("img", { name: /^Dólar blue, último año/ })).toBeVisible();
   await expect(noChart).toBeHidden();
   await expect(warning).toBeHidden();
 });

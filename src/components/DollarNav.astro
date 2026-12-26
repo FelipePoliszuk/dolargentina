@@ -1,0 +1,39 @@
+---
+import { DOLLAR_HISTORY, DOLLAR_RATES, quoteKey, type DollarType } from "../data/rates";
+import ValueSkeleton from "./ValueSkeleton.astro";
+
+// The seven dollars, to go from the page of one to another. Phones have no
+// room for the prices, only for the names.
+interface Props {
+  current: DollarType;
+}
+
+const { current } = Astro.props;
+const shortName = (id: DollarType) => DOLLAR_HISTORY.find((dollar) => dollar.id === id)?.name;
+---
+
+<nav aria-label="Tipos de dólar">
+  <ul class="flex flex-wrap gap-1.5 md:grid md:grid-cols-7 md:gap-2">
+    {
+      DOLLAR_RATES.map(({ id, path }) => (
+        <li>
+          <a
+            href={path}
+            aria-current={id === current ? "page" : undefined}
+            class="block rounded-full bg-white px-3 py-1.5 text-sm font-medium transition-colors not-aria-[current=page]:hover:bg-gray-200 aria-[current=page]:bg-celeste aria-[current=page]:text-gray-900 md:rounded-xl md:py-2 dark:bg-gray-800 dark:not-aria-[current=page]:hover:bg-gray-700 dark:aria-[current=page]:bg-celeste"
+          >
+            {shortName(id)}
+            <span
+              class="hidden font-bold whitespace-nowrap data-missing:font-normal md:block lg:text-base"
+              data-quote={quoteKey("dollar", id)}
+              data-field="sell"
+              data-decimals="0"
+            >
+              <ValueSkeleton class="w-14" />
+            </span>
+          </a>
+        </li>
+      ))
+    }
+  </ul>
+</nav>

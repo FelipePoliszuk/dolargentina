@@ -1,6 +1,31 @@
 @import "tailwindcss";
 @custom-variant dark (&:where(.dark, .dark *));
 
+/* The light blue and the yellow are the ones of the flag, and the grays have
+   some of that blue. */
+@theme {
+  --color-celeste: #74acdf;
+  --color-celeste-deep: #2f7ab8;
+  --color-sol: #ffc53d;
+
+  --color-gray-50: #f4f8fc;
+  --color-gray-100: #e6eff7;
+  --color-gray-200: #d2e0ec;
+  --color-gray-300: #b3c6d8;
+  --color-gray-400: #8199b1;
+  --color-gray-500: #5c728a;
+  --color-gray-600: #42566c;
+  --color-gray-700: #203449;
+  --color-gray-800: #122131;
+  --color-gray-900: #0a1624;
+  --color-gray-950: #060d16;
+}
+
+/* For lines, bars and marks. The light blue of the flag is too pale on white. */
+@theme inline {
+  --color-accent: var(--accent);
+}
+
 @layer base {
   :root {
     font-family: "Onest Variable", sans-serif;
@@ -24,6 +49,8 @@
      cards and with simulated color blindness. The most different colors went
      to the lines that run closest together, such as oficial and mayorista. */
   :root {
+    --accent: var(--color-celeste-deep);
+
     --dollar-oficial: #008a17;
     --dollar-blue: #257de0;
     --dollar-bolsa: #00b894;
@@ -51,6 +78,8 @@
   }
 
   :root.dark {
+    --accent: var(--color-celeste);
+
     --dollar-oficial: #0aac23;
     --dollar-blue: #338ced;
     --dollar-bolsa: #00a888;
@@ -62,15 +91,15 @@
 
     --deposit: #e76624;
 
-    --term-gray: #323c4c;
-    --term-red: #502e2e;
-    --term-orange: #4c331d;
-    --term-yellow: #403919;
-    --term-green: #25412b;
-    --term-teal: #14423d;
-    --term-cyan: #163f4b;
-    --term-blue: #273a53;
-    --term-violet: #3b3451;
-    --term-pink: #4c2e3f;
+    --term-gray: #293342;
+    --term-red: #462525;
+    --term-orange: #422a14;
+    --term-yellow: #373010;
+    --term-green: #1c3822;
+    --term-teal: #083934;
+    --term-cyan: #0b3641;
+    --term-blue: #1e3149;
+    --term-violet: #322b47;
+    --term-pink: #422536;
   }
 }

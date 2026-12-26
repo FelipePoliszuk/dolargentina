@@ -50,7 +50,7 @@ export function drawBars(
     const end = value < 0 ? Math.max(axis.y(value), base + 1) : Math.min(axis.y(value), base - 1);
     return svg("path", {
       d: barPath(center(month) - barWidth / 2, barWidth, base, end),
-      class: "fill-gray-500 data-active:fill-gray-900 dark:fill-gray-400 dark:data-active:fill-white",
+      class: "fill-accent data-active:fill-gray-900 dark:data-active:fill-white",
     });
   });
   canvas.append(

@@ -1,17 +1,12 @@
 ---
 import ChartCard from "./ChartCard.astro";
 import ValueSkeleton from "./ValueSkeleton.astro";
+import { YEARLY_RANGES } from "../data/ranges";
 
-// In years.
-const ranges = [
-  { value: "10", label: "10 años" },
-  { value: "20", label: "20 años" },
-  { value: "all", label: "Todo" },
-];
 const link = "underline underline-offset-2 hover:text-gray-900 dark:hover:text-white";
 ---
 
-<ChartCard id="budget-chart" title="Superávit y déficit del Estado" ranges={ranges} range="all" cursor="Año">
+<ChartCard id="budget-chart" title="Superávit y déficit del Estado" ranges={YEARLY_RANGES} range="all" cursor="Año">
   <Fragment slot="intro">
     Si al Estado nacional le sobró plata en el año (superávit) o le faltó (déficit), después de pagar los intereses de
     la deuda. Los préstamos no cuentan como ingreso. Se compara con el PBI, que es todo lo que produce el país.

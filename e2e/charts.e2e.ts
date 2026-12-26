@@ -94,6 +94,39 @@ test("shows no government in the months to come", async ({ page }) => {
   await expect(presidents(page, "Inflación esperada y la que fue")).toHaveText(["Alberto Fernández", "Javier Milei"]);
 });
 
+test("puts what people look for the most first", async ({ page }) => {
+  await expect(page.locator("#panel-graficos").getByRole("heading", { level: 2 })).toHaveText([
+    "Historial del dólar",
+    "Inflación mes a mes",
+    "Inflación año por año",
+    "Riesgo país",
+    "Reservas del Banco Central",
+    "PBI: cuánto creció la economía",
+    "Superávit y déficit del Estado",
+    "Inflación esperada y la que fue",
+  ]);
+});
+
+test("shows how much the economy grew, with the months of the current year", async ({ page }) => {
+  const gdp = chart(page, "PBI: cuánto creció la economía");
+  const slider = gdp.getByRole("slider", { name: "Año" });
+  await expect(gdp).toContainText("Creció 5,0% entre enero y junio de 2026");
+  await expect(gdp).toContainText("Contra los mismos meses de 2025.");
+
+  await slider.press("ArrowLeft");
+  await expect(slider).toHaveAttribute(
+    "aria-valuetext",
+    /^Cayó 9,1% en 2025\. El PBI fue de US\$\s600\.000 millones, unos US\$\s13\.000 por habitante\. Gobierno: Javier Milei$/,
+  );
+  await slider.press("Home");
+  await expect(gdp).toContainText("Quedó igual en 1994");
+  await expect(gdp).toContainText("El tamaño en dólares está desde 2004.");
+
+  await gdp.getByText("Ver los datos en una tabla").click();
+  await expect(gdp.getByRole("row", { name: "2026 (a junio) 5,0% - -" })).toBeVisible();
+  await expect(gdp.getByRole("row", { name: "2024 10,0% 600.000 13.000" })).toBeVisible();
+});
+
 test("shows the years with a surplus and with a deficit", async ({ page }) => {
   const budget = chart(page, "Superávit y déficit del Estado");
   const slider = budget.getByRole("slider", { name: "Año" });

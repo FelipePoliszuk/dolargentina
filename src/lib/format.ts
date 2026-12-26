@@ -62,8 +62,11 @@ export const formatNumber = (value: number): string =>
 
 const wholeNumber = new Intl.NumberFormat(LOCALE, { maximumFractionDigits: 0 });
 
+/** Dollars without cents, for example "US$ 14.730". */
+export const formatDollars = (value: number): string => `US$\u00a0${wholeNumber.format(value)}`;
+
 /** Millions of dollars, for example "US$ 52.115 millones". */
-export const formatMillions = (value: number): string => `US$\u00a0${wholeNumber.format(value)} millones`;
+export const formatMillions = (value: number): string => `${formatDollars(value)} millones`;
 
 const dateTime = new Intl.DateTimeFormat(LOCALE, {
   timeZone: "America/Argentina/Buenos_Aires",
@@ -120,6 +123,13 @@ export function describeBalance(value: number): string {
   const size = formatPercent(Math.abs(value));
   if (size === formatPercent(0)) return "Equilibrio";
   return `${value > 0 ? "Superávit" : "Déficit"} de ${size}`;
+}
+
+/** How much something changed, for example "Creció 4,5%", "Cayó 1,4%" or, if it rounds to zero, "Quedó igual". */
+export function describeChange(value: number): string {
+  const size = formatPercent(Math.abs(value));
+  if (size === formatPercent(0)) return "Quedó igual";
+  return `${value > 0 ? "Creció" : "Cayó"} ${size}`;
 }
 
 /** How far a percentage ended up from the expected one, for example "10,9 puntos más". */

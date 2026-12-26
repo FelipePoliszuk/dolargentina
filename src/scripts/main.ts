@@ -1,5 +1,4 @@
 import { failureMessage, fetchRates, type Rates } from "../lib/rates";
-import { setupBudgetChart } from "./budget-chart";
 import { setupCalculator } from "./calculator";
 import { setupDailyCharts } from "./daily-charts";
 import { setupDollarChart } from "./dollar-chart";
@@ -9,14 +8,15 @@ import { setupFeaturedChart } from "./featured-chart";
 import { renderQuotes, renderStatus } from "./quotes";
 import { keepFresh } from "./refresh";
 import { setupTabs } from "./tabs";
+import { setupYearlyCharts } from "./yearly-charts";
 
 const tabs = setupTabs();
 const featuredChart = setupFeaturedChart();
 setupDollarChart();
 setupInflationCharts();
 setupExpectedInflationChart();
-setupBudgetChart();
 setupDailyCharts();
+setupYearlyCharts();
 const calculator = setupCalculator(tabs);
 
 // Last quotes that arrived. A failed refresh keeps the previous ones.

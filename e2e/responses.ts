@@ -3,9 +3,9 @@
 // go up 150%. Before and after that day nothing changes.
 
 import { DOLLAR_HISTORY, DOLLAR_RATES } from "../src/data/rates";
-import { BUDGET_URL } from "../src/lib/budget";
 import { EXPECTED_INFLATION_URL, reservesUrls } from "../src/lib/central-bank";
 import { DAY } from "../src/lib/chart";
+import { BUDGET_URL, GDP_URL, QUARTERS_URL } from "../src/lib/economy";
 import {
   COUNTRY_RISK_URL,
   DEPOSIT_RATES_URL,
@@ -72,6 +72,24 @@ const budget = () => ({
   }),
 });
 
+/** An economy that is 110 in 2024 and 100 in the other years, the old prices included. */
+const gdp = {
+  data: Array.from({ length: 2025 - 1993 + 1 }, (_, i) => {
+    const year = 1993 + i;
+    return year < 2004
+      ? [`${year}-01-01`, null, 100, null, null]
+      : [`${year}-01-01`, year === 2024 ? 110 : 100, 100, 600_000, 13_000];
+  }),
+};
+
+/** 2026 starts 5% over 2025. */
+const quarters = {
+  data: ["2025-01-01", "2025-04-01", "2025-07-01", "2025-10-01", "2026-01-01", "2026-04-01"].map((day) => [
+    day,
+    day < "2026" ? 100 : 105,
+  ]),
+};
+
 export const RESPONSES = new Map<string, unknown>([
   [
     DOLLARS_URL,
@@ -96,6 +114,8 @@ export const RESPONSES = new Map<string, unknown>([
   // The survey came back in June 2016.
   [EXPECTED_INFLATION_URL, centralBank(monthsSince(2016).slice(5).map((fecha) => ({ fecha, valor: 50 })))],
   [BUDGET_URL, budget()],
+  [GDP_URL, gdp],
+  [QUARTERS_URL, quarters],
   // 3,65% a year: a deposit of 30 days pays 0,3%.
   [DEPOSIT_RATES_URL, daysSince(Date.UTC(2011, 0, 3)).map((time) => ({ fecha: toDay(time), valor: 0.0365 }))],
 ]);

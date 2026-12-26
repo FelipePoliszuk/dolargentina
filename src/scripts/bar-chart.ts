@@ -61,7 +61,7 @@ export function drawBars<Item extends Bar>(
     const end = value < 0 ? Math.max(axis.y(value), base + 1) : Math.min(axis.y(value), base - 1);
     return svg("path", {
       d: barPath(center(month) - barWidth / 2, barWidth, base, end),
-      class: `${signed && value < 0 ? "fill-deficit" : "fill-accent"} data-active:fill-gray-900 dark:data-active:fill-white`,
+      class: `${signed && value < 0 ? "fill-negative" : "fill-accent"} data-active:fill-gray-900 dark:data-active:fill-white`,
     });
   });
   /** The value of a bar, past its end. */

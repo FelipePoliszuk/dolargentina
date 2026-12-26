@@ -4,6 +4,7 @@ import Calculator from "./Calculator.astro";
 import DollarChart from "./DollarChart.astro";
 import ExpectedInflationChart from "./ExpectedInflationChart.astro";
 import FeaturedRate from "./FeaturedRate.astro";
+import GdpChart from "./GdpChart.astro";
 import InflationChart from "./InflationChart.astro";
 import MonthlyInflationChart from "./MonthlyInflationChart.astro";
 import PanelTitle from "./PanelTitle.astro";
@@ -79,13 +80,15 @@ const refresh = "Se vuelven a consultar cada minuto";
     hidden
     class:list={[panel, "space-y-4"]}
   >
-    <PanelTitle>Historial del dólar, inflación, cuentas del Estado, reservas y riesgo país</PanelTitle>
+    <PanelTitle>Historial del dólar, inflación, riesgo país, reservas y PBI</PanelTitle>
+    {/* What people look for the most goes first. */}
     <DollarChart />
     <MonthlyInflationChart />
     <InflationChart />
-    <ExpectedInflationChart />
-    <BudgetChart />
-    <ReservesChart />
     <RiskChart />
+    <ReservesChart />
+    <GdpChart />
+    <BudgetChart />
+    <ExpectedInflationChart />
   </div>
 </main>

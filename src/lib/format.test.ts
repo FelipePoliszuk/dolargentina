@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   currencySymbol,
   describeBalance,
+  describeChange,
   describeDifference,
   describeEcbRates,
   describeGrowth,
@@ -58,6 +59,16 @@ describe("describeBalance", () => {
     [0.04, "Equilibrio"],
   ])("%d", (value, text) => {
     expect(describeBalance(value)).toBe(text);
+  });
+});
+
+describe("describeChange", () => {
+  it.each([
+    [4.48, "Creció 4,5%"],
+    [-10.9, "Cayó 10,9%"],
+    [-0.04, "Quedó igual"],
+  ])("%d", (value, text) => {
+    expect(describeChange(value)).toBe(text);
   });
 });
 

@@ -94,6 +94,66 @@ test("shows no government in the months to come", async ({ page }) => {
   await expect(presidents(page, "Inflación esperada y la que fue")).toHaveText(["Alberto Fernández", "Javier Milei"]);
 });
 
+test("puts what people look for the most first", async ({ page }) => {
+  await expect(page.locator("#panel-graficos").getByRole("heading", { level: 2 })).toHaveText([
+    "Historial del dólar",
+    "Inflación año por año",
+    "Riesgo país",
+    "Reservas del Banco Central",
+    "PBI: cuánto creció la economía",
+    "Superávit y déficit del Estado",
+    "Inflación mes a mes",
+    "Inflación esperada y la que fue",
+  ]);
+});
+
+test("shows how much the economy grew, with the months of the current year", async ({ page }) => {
+  const gdp = chart(page, "PBI: cuánto creció la economía");
+  const slider = gdp.getByRole("slider", { name: "Año" });
+  await expect(gdp).toContainText("Creció 5,0% entre enero y junio de 2026");
+  await expect(gdp).toContainText("Contra los mismos meses de 2025.");
+
+  await slider.press("ArrowLeft");
+  await expect(slider).toHaveAttribute(
+    "aria-valuetext",
+    /^Cayó 9,1% en 2025\. El PBI fue de US\$\s600\.000 millones, unos US\$\s13\.000 por habitante\. Gobierno: Javier Milei$/,
+  );
+  await slider.press("Home");
+  await expect(gdp).toContainText("Quedó igual en 1994");
+  await expect(gdp).toContainText("El tamaño en dólares está desde 2004.");
+
+  await gdp.getByText("Ver los datos en una tabla").click();
+  await expect(gdp.getByRole("row", { name: "2026 (a junio) 5,0% - -" })).toBeVisible();
+  await expect(gdp.getByRole("row", { name: "2024 10,0% 600.000 13.000" })).toBeVisible();
+});
+
+test("shows the years with a surplus and with a deficit", async ({ page }) => {
+  const budget = chart(page, "Superávit y déficit del Estado");
+  const slider = budget.getByRole("slider", { name: "Año" });
+  await expect(budget).toContainText("Superávit de 2,0% del PBI en 2025");
+  await expect(budget).toContainText("Sin contar los intereses de la deuda: superávit de 3,0%.");
+
+  await slider.press("ArrowLeft");
+  await slider.press("ArrowLeft");
+  await expect(slider).toHaveAttribute(
+    "aria-valuetext",
+    "Déficit de 3,0% del PBI en 2023. Sin contar los intereses de la deuda: déficit de 2,0%. Gobierno: Alberto Fernández y Javier Milei",
+  );
+  await slider.press("Home");
+  await slider.press("ArrowRight");
+  await expect(budget).toContainText("Equilibrio en 1994");
+
+  await budget.getByRole("radio", { name: "10 años" }).check({ force: true });
+  await expect(presidents(page, "Superávit y déficit del Estado")).toHaveText([
+    "Mauricio Macri",
+    "Alberto Fernández",
+    "Javier Milei",
+  ]);
+  await budget.getByText("Ver los datos en una tabla").click();
+  await expect(budget.getByRole("row")).toHaveCount(11);
+  await expect(budget.getByRole("row", { name: "2020 -3,0% -2,0%" })).toBeVisible();
+});
+
 test("shows the reserves and how they changed in a year", async ({ page }) => {
   const reserves = chart(page, "Reservas del Banco Central");
   await expect(reserves).toContainText(/US\$\s30\.000 millones el 24 de diciembre de 2026/);

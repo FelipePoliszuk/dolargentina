@@ -14,6 +14,7 @@ import {
   priceAxis,
   scale,
   segments,
+  signedAxis,
   spaced,
   tableDays,
   thin,
@@ -106,6 +107,23 @@ describe("inflationAxis", () => {
     const height = (log: boolean) => 100 - inflationAxis(0, 4923.6, log, plot).y(31.5);
     expect(height(false)).toBeLessThan(1);
     expect(height(true)).toBeGreaterThan(6);
+  });
+});
+
+describe("signedAxis", () => {
+  it("has the same steps over and under zero", () => {
+    const { ticks, y } = signedAxis(-8.4, 2.6, plot);
+    expect(ticks).toEqual([-10, -5, 0, 5]);
+    expect(y(-10)).toBe(100);
+    expect(y(5)).toBe(0);
+    expect(y(0)).toBeCloseTo(100 / 3);
+  });
+
+  it.each([
+    [-5, -1],
+    [1, 5],
+  ])("includes zero when every value is on the same side: %d to %d", (min, max) => {
+    expect(signedAxis(min, max, plot).ticks).toContain(0);
   });
 });
 

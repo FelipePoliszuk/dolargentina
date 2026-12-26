@@ -8,6 +8,7 @@ import { setupFeaturedChart } from "./featured-chart";
 import { renderQuotes, renderStatus } from "./quotes";
 import { keepFresh } from "./refresh";
 import { setupTabs } from "./tabs";
+import { setupYearlyCharts } from "./yearly-charts";
 
 const tabs = setupTabs();
 const featuredChart = setupFeaturedChart();
@@ -15,6 +16,7 @@ setupDollarChart();
 setupInflationCharts();
 setupExpectedInflationChart();
 setupDailyCharts();
+setupYearlyCharts();
 const calculator = setupCalculator(tabs);
 
 // Last quotes that arrived. A failed refresh keeps the previous ones.

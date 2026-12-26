@@ -38,7 +38,7 @@ const STALE_DAYS: Record<string, [from: string, to: string][]> = {
 const isStale = (id: string, day: string) =>
   STALE_DAYS[id]?.some(([from, to]) => day >= from && day <= to) ?? false;
 
-const isDay = (value: unknown): value is string =>
+export const isDay = (value: unknown): value is string =>
   typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value) && !Number.isNaN(Date.parse(value));
 
 /** Who answers, for the errors. */

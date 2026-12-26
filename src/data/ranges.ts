@@ -6,3 +6,10 @@ export const DAILY_RANGES = [
   { value: "60", label: "5 años", short: "5 A" },
   { value: "all", label: "Todo" },
 ];
+
+/** Periods, in years, of the charts with a bar for each one since the nineties. */
+export const YEARLY_RANGES = [
+  { value: "10", label: "10 años" },
+  { value: "20", label: "20 años" },
+  { value: "all", label: "Todo" },
+];

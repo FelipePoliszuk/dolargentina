@@ -24,6 +24,7 @@
 /* For lines, bars and marks. The light blue of the flag is too pale on white. */
 @theme inline {
   --color-accent: var(--accent);
+  --color-negative: var(--negative);
 }
 
 @layer base {
@@ -66,6 +67,10 @@
     /* The expected inflation, next to the real one, which has the accent. */
     --expected: #d9541e;
 
+    /* The years under zero in the charts of the economy. Those over it have
+       the accent. */
+    --negative: #d9541e;
+
     /* Days of each government in the charts, by its color in
        src/data/terms.ts. They are pale so the lines stand out over them. */
     --term-gray: #e9ebee;
@@ -95,6 +100,8 @@
     --deposit: #e76624;
 
     --expected: #f47230;
+
+    --negative: #f47230;
 
     --term-gray: #293342;
     --term-red: #462525;

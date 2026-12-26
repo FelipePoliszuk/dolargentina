@@ -1,0 +1,40 @@
+---
+import ChartCard from "./ChartCard.astro";
+import ValueSkeleton from "./ValueSkeleton.astro";
+import { YEARLY_RANGES } from "../data/ranges";
+
+const link = "underline underline-offset-2 hover:text-gray-900 dark:hover:text-white";
+---
+
+<ChartCard id="budget-chart" title="Superávit y déficit del Estado" ranges={YEARLY_RANGES} range="all" cursor="Año">
+  <Fragment slot="intro">
+    Si al Estado nacional le sobró plata en el año (superávit) o le faltó (déficit), después de pagar los intereses de
+    la deuda. Los préstamos no cuentan como ingreso. Se compara con el PBI, que es todo lo que produce el país.
+  </Fragment>
+
+  <Fragment slot="values">
+    {/* Room for two lines on phones, as in the inflation chart. */}
+    <p class="min-h-14 sm:min-h-8">
+      <strong class="text-2xl" data-value><ValueSkeleton class="w-48" /></strong>{" "}
+      <span data-period></span>
+    </p>
+    <p class="min-h-10 text-sm text-gray-600 sm:min-h-6 sm:text-base dark:text-gray-300" data-example></p>
+  </Fragment>
+
+  <Fragment slot="source">
+    Cuentas del <a
+      class={link}
+      target="_blank"
+      rel="noopener noreferrer"
+      href="https://datos.gob.ar/series/">Ministerio de Economía</a
+    >, sin las provincias. La forma de medir cambió en 2007 y en 2015: hasta 2014 contaba como ingresos las ganancias
+    del Banco Central y de la ANSES, y sin ellas el resultado de esos años sería más bajo. No incluye los intereses que
+    algunos bonos suman a la deuda en vez de pagarlos, que en 2025 fueron <a
+      class={link}
+      target="_blank"
+      rel="noopener noreferrer"
+      href="https://economicas.uba.ar/iiep/wp-content/uploads/Reporte-Fiscal-Enero-2026.pdf"
+      >cerca de 2% del PBI, según estimaciones privadas</a
+    >.
+  </Fragment>
+</ChartCard>

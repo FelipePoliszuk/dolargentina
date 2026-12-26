@@ -23,7 +23,7 @@ test("gives each tab its own title", async ({ page }) => {
     "Cotizaciones del dólar hoy",
     "Otras monedas en pesos",
     "Calculadoras",
-    "Historial del dólar, inflación y riesgo país",
+    "Historial del dólar, inflación, reservas y riesgo país",
   ];
   await page.goto("/");
   for (const [i, title] of titles.entries()) {

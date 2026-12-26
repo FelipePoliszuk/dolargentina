@@ -29,6 +29,8 @@ export interface Cursor {
   count: number;
   /** First day of a position, and the first one after it. */
   days(position: number): [start: number, end: number];
+  /** First day after what is known, if the chart goes into the future. Nobody knows who will govern then. */
+  future?: number;
   /** Horizontal pixel of a day. */
   x(time: number): number;
   /** The position closest to a horizontal pixel. It can be out of range. */

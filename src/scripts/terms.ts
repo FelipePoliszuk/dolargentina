@@ -45,7 +45,8 @@ export function setupTerms(card: HTMLElement) {
     draw(canvas: SVGSVGElement, cursor: Cursor | null, plot: Plot) {
       shown = [];
       if (cursor && toggle.checked) {
-        shown = termsBetween(cursor.days(0)[0], cursor.days(cursor.count - 1)[1]);
+        const end = cursor.days(cursor.count - 1)[1];
+        shown = termsBetween(cursor.days(0)[0], Math.min(end, cursor.future ?? end));
         drawBands(canvas, shown, cursor.x, plot);
       }
       // Someone who governed twice is listed once.

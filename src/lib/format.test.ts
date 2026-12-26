@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   currencySymbol,
+  describeDifference,
   describeEcbRates,
   describeGrowth,
   describeIncome,
@@ -12,6 +13,7 @@ import {
   formatLongDay,
   formatLongMonth,
   formatLongMonthYear,
+  formatMillions,
   formatMonth,
   formatMonthYear,
   formatNumber,
@@ -26,6 +28,24 @@ import {
 // Intl separates the symbol with a no-break space. Most checks compare
 // with a normal space, so they read like what the page shows.
 const plain = (text: string) => text.replace(/\s/g, " ");
+
+describe("formatMillions", () => {
+  it("has no decimals", () => {
+    expect(plain(formatMillions(52115))).toBe("US$ 52.115 millones");
+    expect(plain(formatMillions(9478.6))).toBe("US$ 9.479 millones");
+  });
+});
+
+describe("describeDifference", () => {
+  it.each([
+    [21, 31.9, "10,9 puntos más"],
+    [213, 117.8, "95,2 puntos menos"],
+    [51.2, 50.2, "1 punto menos"],
+    [52.1, 52.1, "Igual a la esperada"],
+  ])("from %d to %d", (expected, actual, text) => {
+    expect(describeDifference(expected, actual)).toBe(text);
+  });
+});
 
 describe("formatPesos", () => {
   it("uses the Argentine separators", () => {

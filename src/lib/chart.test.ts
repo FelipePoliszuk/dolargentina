@@ -222,6 +222,12 @@ describe("lines", () => {
     expect(linePath(gap, x, (value) => value)).toBe("M0.0,10.0L40.0,20.0M310.0,30.0");
   });
 
+  it("can join values that are a month apart", () => {
+    const months = gap.filter((_, i) => i !== 1);
+    const x = scale([at("2026-01-01"), at("2026-02-01")], [0, 310]);
+    expect(linePath(months, x, (value) => value, 31 * DAY)).toBe("M0.0,10.0L310.0,30.0");
+  });
+
   it("keep the lowest and the highest value of each pixel, in order", () => {
     const points = daily(5, 9, 1, 4, 7, 7);
     // The first four days share a pixel and the other two share the next one.

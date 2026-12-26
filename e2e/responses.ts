@@ -3,6 +3,7 @@
 // go up 150%. Before and after that day nothing changes.
 
 import { DOLLAR_HISTORY, DOLLAR_RATES } from "../src/data/rates";
+import { EXPECTED_INFLATION_URL, reservesUrls } from "../src/lib/central-bank";
 import { DAY } from "../src/lib/chart";
 import {
   COUNTRY_RISK_URL,
@@ -46,6 +47,18 @@ const historyOf = (casa: string) =>
     ...pricesOf(casa)[time < RISE ? "before" : "after"],
   }));
 
+/** An answer of the Central Bank, which starts with the newest value. */
+const centralBank = (values: { fecha: string; valor: number }[]) => ({ results: [{ detalle: values.toReversed() }] });
+
+/** The reserves of the days between the two dates of a URL, if it has the second one. */
+const reservesOf = (url: string) => {
+  const { searchParams } = new URL(url);
+  const last = searchParams.get("hasta") ?? toDay(TODAY);
+  return daysSince(Date.parse(searchParams.get("desde") ?? ""))
+    .filter((time) => toDay(time) <= last)
+    .map((time) => ({ fecha: toDay(time), valor: time < RISE ? 20_000 : 30_000 }));
+};
+
 export const RESPONSES = new Map<string, unknown>([
   [
     DOLLARS_URL,
@@ -66,6 +79,9 @@ export const RESPONSES = new Map<string, unknown>([
   [MONTHLY_INFLATION_URL, monthsSince(1992).map((fecha) => ({ fecha, valor: isRise(fecha) ? 150 : 0 }))],
   [YEARLY_INFLATION_URL, monthsSince(1944).map((fecha) => ({ fecha, valor: fecha.startsWith("2024") ? 150 : 25 }))],
   [COUNTRY_RISK_URL, daysSince(Date.UTC(1999, 0, 22)).map((time) => ({ fecha: toDay(time), valor: 800 }))],
+  ...reservesUrls(NOW.getTime()).map((url): [string, unknown] => [url, centralBank(reservesOf(url))]),
+  // The survey came back in June 2016.
+  [EXPECTED_INFLATION_URL, centralBank(monthsSince(2016).slice(5).map((fecha) => ({ fecha, valor: 50 })))],
   // 3,65% a year: a deposit of 30 days pays 0,3%.
   [DEPOSIT_RATES_URL, daysSince(Date.UTC(2011, 0, 3)).map((time) => ({ fecha: toDay(time), valor: 0.0365 }))],
 ]);

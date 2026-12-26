@@ -64,6 +64,51 @@ test("shows the inflation of each month and of each year", async ({ page }) => {
   await expect(yearly).toContainText("25,0% en 1944");
 });
 
+test("compares the expected inflation with the real one", async ({ page }) => {
+  const forecasts = chart(page, "Inflación esperada y la que fue");
+  const slider = forecasts.getByRole("slider", { name: "Mes" });
+  const value = (name: string) =>
+    forecasts.getByRole("definition").filter({ has: page.locator(`xpath=../dt[normalize-space()="${name}"]`) });
+  // At rest it shows the last forecast, which nobody can check yet.
+  await expect(forecasts).toContainText("Inflación de los 12 meses hasta noviembre de 2027");
+  await expect(value("Esperada")).toHaveText(["50,0%", "Encuesta de nov 2026"]);
+  await expect(value("La que fue")).toHaveText(["Pendiente", "Sale en dic 2027"]);
+  await expect(forecasts).toContainText("De los 114 pronósticos que ya se pueden comparar, 12 se quedaron cortos");
+
+  await forecasts.getByRole("radio", { name: "2 años" }).check({ force: true });
+  await slider.press("Home");
+  await expect(value("La que fue")).toHaveText(["25,0%", "25 puntos menos"]);
+  await expect(slider).toHaveAttribute(
+    "aria-valuetext",
+    "12 meses hasta diciembre de 2025: esperaban 50,0%, fue 25,0%. Gobierno: Javier Milei",
+  );
+  // The mouse finds the same months.
+  const box = await slider.boundingBox();
+  await slider.hover({ position: { x: (box?.width ?? 0) - 13, y: 100 } });
+  await expect(value("La que fue")).toHaveText(["Pendiente", "Sale en dic 2027"]);
+});
+
+test("shows no government in the months to come", async ({ page }) => {
+  const slider = chart(page, "Inflación esperada y la que fue").getByRole("slider", { name: "Mes" });
+  await expect(slider).toHaveAttribute("aria-valuetext", /todavía no se sabe cuánto fue$/);
+  await expect(presidents(page, "Inflación esperada y la que fue")).toHaveText(["Alberto Fernández", "Javier Milei"]);
+});
+
+test("shows the reserves and how they changed in a year", async ({ page }) => {
+  const reserves = chart(page, "Reservas del Banco Central");
+  await expect(reserves).toContainText(/US\$\s30\.000 millones el 24 de diciembre de 2026/);
+  await expect(reserves).toContainText("Lo mismo que un año antes.");
+
+  await reserves.getByRole("radio", { name: "Todo" }).check({ force: true });
+  await expect(presidents(page, "Reservas del Banco Central").first()).toHaveText("Carlos Menem");
+  await reserves.getByText("Ver los datos en una tabla").click();
+  await expect(reserves.getByRole("row", { name: "31/12/2023 20.000" })).toBeVisible();
+
+  await reserves.getByRole("slider", { name: "Fecha" }).press("Home");
+  await expect(reserves).toContainText("el 1 de enero de 1996");
+  await expect(reserves).not.toContainText("un año antes");
+});
+
 test("has the same data in a table", async ({ page }) => {
   const yearly = chart(page, "Inflación año por año");
   await yearly.getByText("Ver los datos en una tabla").click();

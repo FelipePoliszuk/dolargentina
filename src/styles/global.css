@@ -63,6 +63,9 @@
     /* The time deposit, next to the blue and MEP dollars. */
     --deposit: #f47230;
 
+    /* The expected inflation, next to the real one, which has the accent. */
+    --expected: #d9541e;
+
     /* Days of each government in the charts, by its color in
        src/data/terms.ts. They are pale so the lines stand out over them. */
     --term-gray: #e9ebee;
@@ -90,6 +93,8 @@
     --dollar-solidario: #9887ef;
 
     --deposit: #e76624;
+
+    --expected: #f47230;
 
     --term-gray: #293342;
     --term-red: #462525;

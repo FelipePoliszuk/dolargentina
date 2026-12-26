@@ -1,0 +1,34 @@
+---
+import ChartCard from "./ChartCard.astro";
+import ValueSkeleton from "./ValueSkeleton.astro";
+import { DAILY_RANGES } from "../data/ranges";
+
+const link = "underline underline-offset-2 hover:text-gray-900 dark:hover:text-white";
+---
+
+<ChartCard id="reserves-chart" title="Reservas del Banco Central" ranges={DAILY_RANGES} range="60" cursor="Fecha">
+  <Fragment slot="intro">
+    Los dólares, el oro y las otras monedas que tiene el Banco Central para pagar deuda e importaciones, o para frenar
+    una suba del dólar.
+  </Fragment>
+
+  <Fragment slot="values">
+    {/* Room for two lines on phones, as in the inflation chart. */}
+    <p class="min-h-14 sm:min-h-8">
+      <strong class="text-2xl" data-value><ValueSkeleton class="w-56" /></strong>{" "}
+      <span data-date></span>
+    </p>
+    <p class="min-h-6 text-sm text-gray-600 max-[22rem]:min-h-10 sm:text-base dark:text-gray-300" data-example></p>
+  </Fragment>
+
+  <Fragment slot="source">
+    Datos del <a
+      class={link}
+      target="_blank"
+      rel="noopener noreferrer"
+      href="https://www.bcra.gob.ar/principales-variables/">Banco Central</a
+    >, que los publica unos días después. Son las reservas brutas: también cuentan plata que no es propia, como los
+    yuanes del acuerdo con China (swap) y la parte de los depósitos en dólares que los bancos dejan guardada ahí. La caída
+    del 3 de enero de 2006 es el pago de toda la deuda con el FMI, US$&nbsp;9.530 millones en un día.
+  </Fragment>
+</ChartCard>

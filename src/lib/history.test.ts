@@ -12,12 +12,14 @@ import {
   fetchDollarPrices,
   fetchMonthlyInflation,
   fetchPriceIndex,
+  fetchTwelveMonthInflation,
   fetchYearlyInflation,
   lastDay,
   parseDollarHistory,
   parseMonthlyInflation,
   parseSeries,
   parseYearlyInflation,
+  weekdaysAgo,
   withQuote,
 } from "./history";
 import { monthOf } from "./chart";
@@ -324,5 +326,42 @@ describe("fetching the series", () => {
       { month: monthOf(Date.UTC(2026, 10)), value: 31.9 },
     ]);
     expect(old.requests.map(({ cache }) => cache)).toEqual(["force-cache", "default"]);
+  });
+
+  it("keeps every month of the inflation of twelve months", async () => {
+    const { fetchFn, requests } = server([...inflation("2026-11-30"), ...inflation("2026-10-31")]);
+    expect((await fetchTwelveMonthInflation({ fetchFn })).map(({ month }) => month)).toEqual([
+      monthOf(Date.UTC(2026, 9)),
+      monthOf(Date.UTC(2026, 10)),
+    ]);
+    expect(requests).toEqual([{ url: YEARLY_INFLATION_URL, cache: "force-cache" }]);
+  });
+
+  it("shares a request between two charts that need it at the same time", async () => {
+    const { fetchFn, requests } = server(inflation("2026-11-30"), inflation("2026-11-30"));
+    const [years, months] = await Promise.all([
+      fetchYearlyInflation({ fetchFn }),
+      fetchTwelveMonthInflation({ fetchFn }),
+    ]);
+    expect(years).toEqual(months);
+    expect(requests).toHaveLength(1);
+
+    await fetchYearlyInflation({ fetchFn });
+    expect(requests).toHaveLength(2);
+  });
+
+  it("does not keep a request that failed", async () => {
+    const { fetchFn } = server(new Error("offline"), inflation("2026-11-30"));
+    await expect(fetchYearlyInflation({ fetchFn })).rejects.toThrow("offline");
+    await expect(fetchYearlyInflation({ fetchFn })).resolves.toHaveLength(1);
+  });
+
+  it("counts weekdays back from today", () => {
+    // It is Thursday, December 24.
+    expect([1, 3, 4].map(weekdaysAgo)).toEqual([
+      Date.UTC(2026, 11, 23),
+      Date.UTC(2026, 11, 21),
+      Date.UTC(2026, 11, 18),
+    ]);
   });
 });

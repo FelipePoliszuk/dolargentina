@@ -54,8 +54,11 @@ export async function createAlert(request: Request, store: AlertStore, send: Sen
   if (alerts.length >= MAX_ALERTS) return answer(409, { error: "Too many alerts" });
   // The first notification checks that the browser exists before keeping
   // anything of it, and lets its owner see that they arrive.
-  if (alerts.length === 0 && (await send(subscription, welcomeMessage(alert))) !== "sent") {
-    return answer(502, { error: "The notification service did not accept the browser" });
+  if (alerts.length === 0) {
+    const result = await send(subscription, welcomeMessage(alert));
+    // Google says this for a while after a browser subscribes, so the page tries again.
+    if (result === "gone") return answer(503, { error: "The notification service does not know the browser yet" });
+    if (result === "failed") return answer(502, { error: "The notification service failed" });
   }
   await store.add(subscription, alert);
   return answer(201, { alerts: await store.list(endpoint) });

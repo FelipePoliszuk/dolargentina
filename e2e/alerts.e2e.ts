@@ -45,8 +45,11 @@ const setNotifications = (page: Page, answer: NotificationPermission) =>
     { answer, subscription: browser("e2e") },
   );
 
-/** Answers what the page asks, as the server does. Gives the titles of the notifications it sends. */
-async function setServer(page: Page, result: Delivery = "sent"): Promise<string[]> {
+/**
+ * Answers what the page asks, as the server does. The notifications have the
+ * results of the list, and the last one repeats. Gives the titles it sends.
+ */
+async function setServer(page: Page, ...results: Delivery[]): Promise<string[]> {
   const store = await openTestStore();
   const sent: string[] = [];
   await page.route("**/api/**", async (route) => {
@@ -58,7 +61,7 @@ async function setServer(page: Page, result: Delivery = "sent"): Promise<string[
     });
     const send = async (_: unknown, { title }: { title: string }) => {
       sent.push(title);
-      return result;
+      return (results.length > 1 ? results.shift() : results[0]) ?? "sent";
     };
     const response = await (asked.url().endsWith("/my-alerts")
       ? listAlerts(request, store)
@@ -127,6 +130,18 @@ test("says that it failed if the notifications do not arrive", async ({ page }) 
   await page.getByRole("button", { name: "Avisarme" }).click();
   await expect(page.locator("#alert-status")).toHaveText("No se pudo. Probá de nuevo en un rato.");
   await expect(page.getByRole("button", { name: "Avisarme" })).toBeEnabled();
+});
+
+test("tries again while the notification service does not know the browser", async ({ page }) => {
+  await setPrice(page, "oficial", 1605, 1655);
+  await setNotifications(page, "granted");
+  const sent = await setServer(page, "gone", "sent");
+  await page.goto(FORM);
+  await page.getByRole("textbox", { name: "Precio de venta" }).fill("1700");
+  await page.getByRole("button", { name: "Avisarme" }).click();
+  await expect(page.locator("#alert-status")).toContainText("la primera vez puede tardar");
+  await expect(page.locator("#alert-list").getByRole("listitem")).toHaveCount(1);
+  expect(sent).toHaveLength(2);
 });
 
 test("does not compare with a price that looks wrong", async ({ page }) => {

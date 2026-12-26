@@ -60,6 +60,11 @@ export function formatAmount(value: number, currency: CurrencyCode): string {
 export const formatNumber = (value: number): string =>
   new Intl.NumberFormat(LOCALE, { maximumFractionDigits: 20 }).format(value);
 
+const wholeNumber = new Intl.NumberFormat(LOCALE, { maximumFractionDigits: 0 });
+
+/** Millions of dollars, for example "US$ 52.115 millones". */
+export const formatMillions = (value: number): string => `US$\u00a0${wholeNumber.format(value)} millones`;
+
 const dateTime = new Intl.DateTimeFormat(LOCALE, {
   timeZone: "America/Argentina/Buenos_Aires",
   hourCycle: "h23",
@@ -109,6 +114,15 @@ export const formatPercent = (value: number, decimals = 1): string =>
     minimumFractionDigits: decimals,
     maximumFractionDigits: decimals,
   }).format(value / 100);
+
+/** How far a percentage ended up from the expected one, for example "10,9 puntos más". */
+export function describeDifference(expected: number, actual: number): string {
+  // With one decimal, as they are published: 31.9 - 21 is 10.899999999999999.
+  const difference = Math.round((actual - expected) * 10) / 10;
+  if (difference === 0) return "Igual a la esperada";
+  const points = Math.abs(difference);
+  return `${formatNumber(points)} ${points === 1 ? "punto" : "puntos"} ${difference > 0 ? "más" : "menos"}`;
+}
 
 /**
  * What prices did when they multiplied by `growth`: "subieron 31,9%", or

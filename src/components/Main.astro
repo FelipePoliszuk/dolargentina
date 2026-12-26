@@ -1,12 +1,14 @@
 ---
 import Calculator from "./Calculator.astro";
 import DollarChart from "./DollarChart.astro";
+import ExpectedInflationChart from "./ExpectedInflationChart.astro";
 import FeaturedRate from "./FeaturedRate.astro";
 import InflationChart from "./InflationChart.astro";
 import MonthlyInflationChart from "./MonthlyInflationChart.astro";
 import PanelTitle from "./PanelTitle.astro";
 import RateCard from "./RateCard.astro";
 import RatesStatus from "./RatesStatus.astro";
+import ReservesChart from "./ReservesChart.astro";
 import RiskChart from "./RiskChart.astro";
 import { CURRENCIES, DOLLAR_RATES, ECB_CURRENCIES, quoteKey } from "../data/rates";
 
@@ -76,10 +78,12 @@ const refresh = "Se vuelven a consultar cada minuto";
     hidden
     class:list={[panel, "space-y-4"]}
   >
-    <PanelTitle>Historial del dólar, inflación y riesgo país</PanelTitle>
+    <PanelTitle>Historial del dólar, inflación, reservas y riesgo país</PanelTitle>
     <DollarChart />
     <MonthlyInflationChart />
     <InflationChart />
+    <ExpectedInflationChart />
+    <ReservesChart />
     <RiskChart />
   </div>
 </main>

@@ -1,0 +1,71 @@
+---
+import ChartCard from "./ChartCard.astro";
+import ValueSkeleton from "./ValueSkeleton.astro";
+
+// In months. The last twelve are still to come.
+const ranges = [
+  { value: "24", label: "2 años" },
+  { value: "60", label: "5 años" },
+  { value: "all", label: "Todo" },
+];
+const link = "underline underline-offset-2 hover:text-gray-900 dark:hover:text-white";
+const box = "rounded-lg bg-gray-100 px-2.5 py-1.5 dark:bg-gray-700";
+const name = "flex items-center gap-2 text-sm font-medium text-gray-600 dark:text-gray-300";
+// Two lines on phones, so the chart does not move when a shorter text is chosen.
+const detail = "min-h-10 text-sm sm:min-h-5 text-gray-600 dark:text-gray-300";
+---
+
+<ChartCard
+  id="expected-inflation-chart"
+  title="Inflación esperada y la que fue"
+  ranges={ranges}
+  range="60"
+  cursor="Mes"
+>
+  <Fragment slot="intro">
+    Cuánto esperaban bancos y consultoras que subieran los precios en un año, y cuánto subieron. La línea punteada sigue
+    un año más que la otra: es lo que esperan ahora.
+  </Fragment>
+
+  <Fragment slot="values">
+    {/* Room for two lines on small phones. */}
+    <p class="min-h-12 font-medium min-[26rem]:min-h-6" data-period><ValueSkeleton class="w-64" /></p>
+    <dl class="mt-2 grid grid-cols-2 gap-1.5 sm:gap-2">
+      <div class={box} data-expected>
+        <dt class={name}>
+          <span
+            class="w-4 shrink-0 border-t-4 border-dotted border-(--expected) forced-color-adjust-none"
+            aria-hidden="true"></span>
+          Esperada
+        </dt>
+        <dd class="text-lg leading-7 font-bold sm:text-2xl sm:leading-8"><ValueSkeleton class="w-20" /></dd>
+        <dd class={detail}></dd>
+      </div>
+      <div class={box} data-actual>
+        <dt class={name}>
+          <span class="h-1 w-4 shrink-0 rounded-full bg-accent forced-color-adjust-none" aria-hidden="true"></span>
+          La que fue
+        </dt>
+        <dd class="text-lg leading-7 font-bold sm:text-2xl sm:leading-8"><ValueSkeleton class="w-20" /></dd>
+        <dd class={detail}></dd>
+      </div>
+    </dl>
+  </Fragment>
+
+  <p slot="notes" class="mt-3 text-pretty" hidden data-record></p>
+
+  <Fragment slot="source">
+    Lo esperado es la mediana del <a
+      class={link}
+      target="_blank"
+      rel="noopener noreferrer"
+      href="https://www.bcra.gob.ar/relevamiento-expectativas-mercado-rem/">Relevamiento de Expectativas de Mercado</a
+    >, una encuesta que el Banco Central retomó en 2016 y hace a fin de cada mes. Son pronósticos de quienes contestan, no
+    del Banco Central. La inflación que fue es la del INDEC, tomada de <a
+      class={link}
+      target="_blank"
+      rel="noopener noreferrer"
+      href="https://argentinadatos.com">ArgentinaDatos</a
+    >.
+  </Fragment>
+</ChartCard>

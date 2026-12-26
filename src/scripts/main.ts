@@ -1,18 +1,20 @@
 import { failureMessage, fetchRates, type Rates } from "../lib/rates";
 import { setupCalculator } from "./calculator";
+import { setupDailyCharts } from "./daily-charts";
 import { setupDollarChart } from "./dollar-chart";
+import { setupExpectedInflationChart } from "./expected-inflation-chart";
 import { setupInflationCharts } from "./inflation-chart";
 import { setupFeaturedChart } from "./featured-chart";
 import { renderQuotes, renderStatus } from "./quotes";
 import { keepFresh } from "./refresh";
-import { setupRiskChart } from "./risk-chart";
 import { setupTabs } from "./tabs";
 
 const tabs = setupTabs();
 const featuredChart = setupFeaturedChart();
 setupDollarChart();
 setupInflationCharts();
-setupRiskChart();
+setupExpectedInflationChart();
+setupDailyCharts();
 const calculator = setupCalculator(tabs);
 
 // Last quotes that arrived. A failed refresh keeps the previous ones.

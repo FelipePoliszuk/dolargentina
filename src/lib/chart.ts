@@ -193,11 +193,11 @@ export function tableDays(start: number, end: number): number[] {
 export const pointsBetween = (points: readonly Point[], start: number, end: number): Point[] =>
   points.filter(({ time }) => time >= start && time <= end);
 
-/** Splits a series where data is missing. */
-export function segments(points: readonly Point[]): Point[][] {
+/** Splits a series where data is missing, which is when two points are further apart than `maxGap`. */
+export function segments(points: readonly Point[], maxGap = MAX_GAP): Point[][] {
   const parts: Point[][] = [];
   points.forEach((point, i) => {
-    if (i === 0 || point.time - points[i - 1].time > MAX_GAP) parts.push([]);
+    if (i === 0 || point.time - points[i - 1].time > maxGap) parts.push([]);
     parts[parts.length - 1].push(point);
   });
   return parts;
@@ -226,8 +226,8 @@ export function thin(points: readonly Point[], x: Position): Point[] {
 }
 
 /** Path of a line through the points, for the `d` attribute of an SVG path. */
-export function linePath(points: readonly Point[], x: Position, y: Position): string {
-  return segments(points)
+export function linePath(points: readonly Point[], x: Position, y: Position, maxGap = MAX_GAP): string {
+  return segments(points, maxGap)
     .map((part) => {
       const steps = thin(part, x).map(({ time, value }) => `${x(time).toFixed(1)},${y(value).toFixed(1)}`);
       return `M${steps.join("L")}`;

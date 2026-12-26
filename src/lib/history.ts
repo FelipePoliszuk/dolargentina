@@ -41,9 +41,12 @@ const isStale = (id: string, day: string) =>
 const isDay = (value: unknown): value is string =>
   typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value) && !Number.isNaN(Date.parse(value));
 
-const rows = (data: unknown): Record<string, unknown>[] => {
+/** Who answers, for the errors. */
+const SOURCE = "ArgentinaDatos";
+
+const rows = (data: unknown, source = SOURCE): Record<string, unknown>[] => {
   if (!Array.isArray(data) || data.length === 0) {
-    throw new Error("ArgentinaDatos returned an unexpected response");
+    throw new Error(`${source} returned an unexpected response`);
   }
   return data.filter((row) => typeof row === "object" && row !== null);
 };
@@ -71,23 +74,23 @@ export function parseDollarHistory(data: unknown): DollarHistory {
 }
 
 /** Turns [{"valor":791,"fecha":"2026-12-24"}, ...] into a series. */
-export function parseSeries(data: unknown): Point[] {
-  const points = rows(data).flatMap(({ fecha, valor }) =>
+export function parseSeries(data: unknown, source = SOURCE): Point[] {
+  const points = rows(data, source).flatMap(({ fecha, valor }) =>
     isDay(fecha) && isPositive(valor) ? [{ time: Date.parse(fecha), value: valor }] : [],
   );
-  if (points.length === 0) throw new Error("ArgentinaDatos returned an empty series");
+  if (points.length === 0) throw new Error(`${source} returned an empty series`);
   return points.sort(byTime);
 }
 
 /** Reads [{"fecha":"2026-11-30","valor":1.5}, ...], oldest first. */
-function parseInflation(data: unknown): Inflation[] {
+export function parseInflation(data: unknown, source = SOURCE): Inflation[] {
   const months = new Map<Month, number>();
-  for (const { fecha, valor } of rows(data)) {
+  for (const { fecha, valor } of rows(data, source)) {
     // Prices can go down, but not to less than nothing.
     if (!isDay(fecha) || typeof valor !== "number" || !Number.isFinite(valor) || valor <= -100) continue;
     months.set(monthOf(Date.parse(fecha)), valor);
   }
-  if (months.size === 0) throw new Error("ArgentinaDatos returned no inflation");
+  if (months.size === 0) throw new Error(`${source} returned no inflation`);
   return [...months].map(([month, value]) => ({ month, value })).sort((a, b) => a.month - b.month);
 }
 
@@ -112,26 +115,42 @@ export function parseMonthlyInflation(data: unknown): Inflation[] {
 /** The whole history is about 200 KB, so it gets more time than the quotes. */
 const TIMEOUT_MS = 30_000;
 
-interface Options {
+export interface Options {
   /** Skips the copy in the browser, for a second attempt after a failure. */
   retry?: boolean;
   fetchFn?: typeof fetch;
+}
+
+/** Requests on their way, by URL and use of the cache. */
+const pending = new Map<string, Promise<unknown>>();
+
+/** Asks for a URL once, even if two charts that open together need it. */
+function shareJson(url: string, fetchFn: typeof fetch, cache: RequestCache): Promise<unknown> {
+  const key = `${cache} ${url}`;
+  let request = pending.get(key);
+  if (!request) {
+    request = fetchJson(url, fetchFn, { cache, signal: AbortSignal.timeout(TIMEOUT_MS) }).finally(() =>
+      pending.delete(key),
+    );
+    pending.set(key, request);
+  }
+  return request;
 }
 
 /**
  * Asks for a series, but first looks at the copy the browser kept from an
  * earlier visit. These series change once a day or once a month, and
  * ArgentinaDatos asks not to repeat the same request more than every few
- * hours, while its responses expire in a minute.
+ * hours, while its responses expire in a minute. Those of the Central Bank
+ * do not say when they expire.
  */
-async function fetchSeries<T>(
+export async function fetchSeries<T>(
   url: string,
   parse: (data: unknown) => T,
   isCurrent: (series: T) => boolean,
   { retry = false, fetchFn = fetch }: Options,
 ): Promise<T> {
-  const request = async (cache: RequestCache) =>
-    parse(await fetchJson(url, fetchFn, { cache, signal: AbortSignal.timeout(TIMEOUT_MS) }));
+  const request = async (cache: RequestCache) => parse(await shareJson(url, fetchFn, cache));
 
   if (retry) return request("reload");
   // Any copy, even an expired one, or a normal request if there is none.
@@ -151,10 +170,13 @@ const dayOf = (time: number) => Math.floor((time - DAY / 8) / DAY) * DAY;
 /** The last day that is over there. */
 const yesterday = () => dayOf(Date.now()) - DAY;
 
-/** The same, without counting Saturdays and Sundays. */
-function lastWeekday(): number {
-  let day = yesterday();
-  while ([0, 6].includes(new Date(day).getUTCDay())) day -= DAY;
+/** Some days before today, without counting Saturdays and Sundays. */
+export function weekdaysAgo(count: number): number {
+  let day = dayOf(Date.now());
+  for (let left = count; left > 0; ) {
+    day -= DAY;
+    if (![0, 6].includes(new Date(day).getUTCDay())) left--;
+  }
   return day;
 }
 
@@ -192,7 +214,7 @@ export const fetchCountryRisk = (options: Options = {}): Promise<Point[]> =>
   fetchSeries(
     COUNTRY_RISK_URL,
     parseSeries,
-    (points) => points[points.length - 1].time >= lastWeekday(),
+    (points) => points[points.length - 1].time >= weekdaysAgo(1),
     options,
   );
 
@@ -219,6 +241,10 @@ const endsInLastPublished = (series: Inflation[]) => isLastPublished(series[seri
 
 export const fetchYearlyInflation = (options: Options = {}): Promise<Inflation[]> =>
   fetchSeries(YEARLY_INFLATION_URL, parseYearlyInflation, endsInLastPublished, options);
+
+/** The inflation of the twelve months that end in each month, not only in December. */
+export const fetchTwelveMonthInflation = (options: Options = {}): Promise<Inflation[]> =>
+  fetchSeries(YEARLY_INFLATION_URL, (data) => parseInflation(data), endsInLastPublished, options);
 
 export const fetchMonthlyInflation = (options: Options = {}): Promise<Inflation[]> =>
   fetchSeries(MONTHLY_INFLATION_URL, parseMonthlyInflation, endsInLastPublished, options);

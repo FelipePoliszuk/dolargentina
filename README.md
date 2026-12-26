@@ -2,11 +2,11 @@
 
 ![CI](https://github.com/FelipePoliszuk/dolargentina/actions/workflows/ci.yml/badge.svg)
 
-Cotizaciones del dólar en Argentina (oficial, blue, MEP, CCL, tarjeta, mayorista y cripto) y de otras monedas (euro, real, peso uruguayo, peso chileno, libra esterlina y zloty polaco). Tiene tres calculadoras: una pasa de una moneda a otra, otra pasa pesos de una fecha a los de hoy, y la tercera compara cuánto habría rendido un plazo fijo o el dólar. También tiene gráficos con el historial del dólar, la inflación y el riesgo país, sombreados según quién gobernaba, y una página para cada dólar que explica qué es y quién lo puede comprar. Y puede avisar con una notificación cuando un dólar llega a un precio, aunque la página esté cerrada. Está publicada en https://dolargentina.vercel.app.
+Cotizaciones del dólar en Argentina (oficial, blue, MEP, CCL, tarjeta, mayorista y cripto) y de otras monedas (euro, real, peso uruguayo, peso chileno, libra esterlina y zloty polaco). Tiene tres calculadoras: una pasa de una moneda a otra, otra pasa pesos de una fecha a los de hoy, y la tercera compara cuánto habría rendido un plazo fijo o el dólar. También tiene gráficos con el historial del dólar, la inflación, la que esperaba el mercado, las reservas del Banco Central y el riesgo país, sombreados según quién gobernaba, y una página para cada dólar que explica qué es y quién lo puede comprar. Y puede avisar con una notificación cuando un dólar llega a un precio, aunque la página esté cerrada. Está publicada en https://dolargentina.vercel.app.
 
 ![Página principal de Dolargentina: el dólar blue a $ 1.705,00 con un gráfico del último año, y los precios de los otros seis dólares](docs/screenshot.png)
 
-Está hecho con Astro, TypeScript y Tailwind CSS. Las páginas son estáticas, y solo las alertas usan un servidor. El navegador pide los datos a [DolarAPI](https://dolarapi.com), una API pública que no necesita clave, y los vuelve a pedir cada minuto mientras la pestaña está a la vista. La libra y el zloty, que DolarAPI no tiene, se calculan con el cambio del Banco Central Europeo que publica [Frankfurter](https://frankfurter.dev), también sin clave. El historial del dólar, la tasa de los plazos fijos, la inflación y el riesgo país son de [ArgentinaDatos](https://argentinadatos.com).
+Está hecho con Astro, TypeScript y Tailwind CSS. Las páginas son estáticas, y solo las alertas usan un servidor. El navegador pide los datos a [DolarAPI](https://dolarapi.com), una API pública que no necesita clave, y los vuelve a pedir cada minuto mientras la pestaña está a la vista. La libra y el zloty, que DolarAPI no tiene, se calculan con el cambio del Banco Central Europeo que publica [Frankfurter](https://frankfurter.dev), también sin clave. El historial del dólar, la tasa de los plazos fijos, la inflación y el riesgo país son de [ArgentinaDatos](https://argentinadatos.com). Las reservas y la inflación esperada salen de la [API del Banco Central](https://www.bcra.gob.ar/apis-banco-central/), que también es pública y sin clave.
 
 ## Cómo funciona
 
@@ -87,11 +87,15 @@ Las tres guardan la cuenta en la dirección de la página, por ejemplo [100 euro
 - Dólar ajustado por inflación: una opción del historial que pasa los precios viejos a pesos de hoy. El blue del 23 de octubre de 2020, que estaba a $ 195, equivale a unos $ 6.975 de noviembre de 2026.
 - Inflación mes a mes: cuánto subieron los precios en cada uno de los últimos 1, 2, 5 o 10 años.
 - Inflación año por año: lo mismo para cada año desde 1944. El año en curso muestra los últimos 12 meses publicados.
+- Inflación esperada y la que fue: lo que bancos y consultoras le contestaron cada mes al Banco Central sobre los 12 meses siguientes, desde 2016, al lado de lo que después pasó. De los 114 pronósticos que se podían comparar en diciembre de 2026, 88 se quedaron cortos. La línea de lo esperado sigue un año más que la otra.
+- Reservas del Banco Central: las brutas de cada día hábil desde 1996, en millones de dólares, y cuánto cambiaron en un año.
 - Riesgo país: el índice de J.P. Morgan desde 1999. Cada 100 puntos son un punto porcentual más de interés por año que los bonos de Estados Unidos.
 - Presidentes: el fondo de cada gráfico cambia de color según quién gobernaba, con los nombres arriba y en una lista. Se puede sacar.
 - Todos tienen períodos para elegir y una tabla con los mismos datos, y se recorren con el mouse, con el dedo o con las flechas del teclado. Los que comparan épocas con valores muy distintos tienen una escala logarítmica.
 - Están dibujados en SVG, sin librería de gráficos. Los cálculos (escalas, marcas de los ejes y líneas) están en `src/lib/chart.ts`, con sus tests.
-- Los datos, unos 240 KB, se piden recién al abrir la pestaña. Para el gráfico del inicio alcanza con el historial del blue, que son 25 KB. El navegador guarda una copia y la usa hasta que haya un día o un mes nuevo, porque [ArgentinaDatos pide](https://argentinadatos.com/docs/uso) no repetir el mismo pedido más que cada unas horas.
+- Los datos, unos 300 KB, se piden recién al abrir la pestaña. Para el gráfico del inicio alcanza con el historial del blue, que son 25 KB. El navegador guarda una copia y la usa hasta que haya un día o un mes nuevo, porque [ArgentinaDatos pide](https://argentinadatos.com/docs/uso) no repetir el mismo pedido más que cada unas horas. El Banco Central entrega hasta 3.000 valores por pedido, así que las reservas se piden de a diez años: los tramos cerrados quedan en el navegador y solo se actualiza el último.
+
+![Inflación esperada y la que fue desde 2017: la real llegó a 289,4% en abril de 2024, cuando un año antes se esperaba 146,5%](docs/esperada.png)
 
 ## Requisitos
 
@@ -136,9 +140,10 @@ src/
                        (FeaturedRate, el dólar en grande con su gráfico, RateCard y
                        DollarNav, la lista para pasar de un dólar a otro), las tres
                        calculadoras (CurrencyCalculator, InflationCalculator e
-                       InvestmentCalculator), los cuatro gráficos (DollarChart,
-                       MonthlyInflationChart, InflationChart y RiskChart) y las
-                       piezas que comparten, como ChartPlot, Segmented y CopyLink
+                       InvestmentCalculator), los seis gráficos (DollarChart,
+                       MonthlyInflationChart, InflationChart, ExpectedInflationChart,
+                       ReservesChart y RiskChart) y las piezas que comparten, como
+                       ChartPlot, Segmented y CopyLink
   data/rates.ts        lista única de dólares y monedas: de ahí salen las tarjetas,
                        la calculadora, su tabla y las líneas del gráfico
   data/guides.ts       qué es cada dólar y quién lo puede comprar, con sus fuentes
@@ -147,8 +152,8 @@ src/
   data/investments.ts  lo que se compara en "¿Qué convenía?"
   layouts/Layout.astro head con las etiquetas para buscadores y redes, y el script
                        que aplica el tema antes de pintar
-  lib/                 lógica sin DOM y sus tests: pedidos a DolarAPI, Frankfurter y
-                       ArgentinaDatos, conversión, ajuste por inflación, inversiones,
+  lib/                 lógica sin DOM y sus tests: pedidos a DolarAPI, Frankfurter,
+                       ArgentinaDatos y el Banco Central, conversión, ajuste por inflación, inversiones,
                        enlaces de las calculadoras, reglas de las alertas, formato
                        y geometría de los gráficos
   pages/               página principal, la de cada dólar, 404, mapa del sitio y, en
@@ -174,6 +179,8 @@ GitHub Actions corre los tests, el chequeo de tipos y el build en cada push a `m
 - La inflación es la serie del Banco Central, con datos del INDEC. El INDEC [pide tomar con reservas](https://www.indec.gob.ar/uploads/informesdeprensa/EPH_cont_4trim16.pdf) las series que publicó entre 2007 y 2015. Si la inflación de esos años fue mayor, los precios ajustados de antes de 2016 tendrían que ser más altos.
 - Para ajustar un precio se lo multiplica por lo que subieron los precios desde ese día hasta el último mes con inflación publicada. La inflación compara el promedio de un mes con el del anterior, así que el nivel de cada mes se ubica en su mitad y entre uno y otro sube a ritmo parejo. Con un solo nivel para todo el mes, el gráfico tendría un salto cada día 1.
 - El riesgo país tiene dos caídas que no son del mercado: el 13 de junio de 2005, de 6.606 a 794 puntos, y el 10 de septiembre de 2020, de 2.120 a 1.101. En esas fechas el índice dejó de medir los bonos viejos y pasó a medir los del canje de deuda.
+- La inflación esperada es la mediana del [Relevamiento de Expectativas de Mercado](https://www.bcra.gob.ar/relevamiento-expectativas-mercado-rem/). Según [su metodología](https://www.bcra.gob.ar/archivos/Pdfs/PublicacionesEstadisticas/consideraciones-relevamiento-expectativas-mercado.pdf), la encuesta de un mes pregunta por los 12 meses que empiezan en el siguiente, así que cada pronóstico se compara con la inflación interanual del mismo mes del año próximo. Hubo otra encuesta entre 2004 y 2012, que no se usa.
+- Las reservas son las brutas, que el Banco Central publica cada día hábil: incluyen los yuanes del acuerdo con China y los encajes de los depósitos en dólares. Las netas descuentan esos fondos, y no hay una sola manera de calcularlas. La caída del 3 de enero de 2006, de 28.078 a 18.580 millones, es el pago de toda la deuda con el FMI.
 - El comparador llega hasta 2011 porque ahí empieza el historial del dólar. En esos años el blue figura redondeado a pesos enteros, así que su resultado puede variar: con un precio de $ 4, hasta un 13%. La página lo avisa.
 - El celeste y el amarillo son los de la bandera, y los grises tienen algo de ese celeste.
 - El color de cada gobierno sirve para distinguirlo de los vecinos. Los de facto comparten el gris y el nombre "Dictadura", y los gobiernos que duraron días van juntos.

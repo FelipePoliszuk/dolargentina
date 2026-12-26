@@ -1,9 +1,11 @@
 ---
+import { PUBLIC_VAPID_KEY } from "astro:env/client";
 import type { InferGetStaticPropsType } from "astro";
 import DollarNav from "../components/DollarNav.astro";
 import FeaturedRate from "../components/FeaturedRate.astro";
 import Footer from "../components/Footer.astro";
 import Header from "../components/Header.astro";
+import PriceAlert from "../components/PriceAlert.astro";
 import RatesStatus from "../components/RatesStatus.astro";
 import { GUIDES, REVIEWED } from "../data/guides";
 import { DOLLAR_RATES } from "../data/rates";
@@ -32,6 +34,7 @@ const sections = [
     <div class="space-y-4 p-4">
       <DollarNav current={id} />
       <FeaturedRate id={id} title={name} page />
+      {PUBLIC_VAPID_KEY && <PriceAlert id={id} />}
       <div class="grid gap-4 lg:grid-cols-3">
         {
           sections.map(({ title, text }) => (

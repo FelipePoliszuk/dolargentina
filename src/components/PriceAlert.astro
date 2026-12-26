@@ -1,0 +1,59 @@
+---
+import type { DollarType } from "../data/rates";
+import AmountField from "./AmountField.astro";
+
+// The form of the price alerts of a dollar, and the alerts of this browser.
+// Its script is src/scripts/price-alert.ts.
+interface Props {
+  id: DollarType;
+}
+
+const { id } = Astro.props;
+const steps = [
+  "Te llega una notificación al celular o a la computadora, aunque hayas cerrado esta página. En la computadora, el navegador tiene que estar abierto.",
+  "Los precios se revisan cada 15 minutos, así que el aviso puede tardar hasta media hora. Cada alerta avisa una sola vez.",
+  "No hace falta dar un mail ni tener una cuenta. Se guardan solo las alertas y la dirección que da tu navegador para mandarle notificaciones.",
+];
+---
+
+<section id="alertas" data-dollar={id} class="grid scroll-mt-4 gap-x-10 gap-y-6 rounded-2xl bg-white p-5 sm:p-6 md:grid-cols-2 dark:bg-gray-800">
+  <div>
+    <h2 class="text-lg font-bold">Avisarme cuando llegue a un precio</h2>
+    <form id="alert-form" class="mt-4 space-y-4" novalidate>
+      <AmountField id="alert-price" label="Precio de venta" prefix="$" help="Cargando el precio de hoy…" />
+      <button
+        id="alert-submit"
+        type="submit"
+        disabled
+        class="cursor-pointer rounded-full bg-celeste px-5 py-2 font-semibold text-gray-900 ring-celeste-deep hover:ring-2 disabled:cursor-default disabled:opacity-60 disabled:hover:ring-0"
+      >
+        Avisarme
+      </button>
+    </form>
+    <p id="alert-status" role="status" class="mt-3 text-pretty empty:hidden"></p>
+  </div>
+
+  <div class="space-y-6">
+    <div id="alert-list" hidden>
+      <h3 class="text-lg font-bold">Tus alertas en este navegador</h3>
+      <ul class="mt-2 divide-y divide-gray-200 dark:divide-gray-700"></ul>
+      <template>
+        <li class="flex items-center justify-between gap-4 py-2">
+          <span></span>
+          <button
+            type="button"
+            class="shrink-0 cursor-pointer rounded-full border border-gray-300 px-3 py-1 text-sm font-medium hover:bg-gray-100 disabled:opacity-60 dark:border-gray-600 dark:hover:bg-gray-700"
+          >
+            Borrar
+          </button>
+        </li>
+      </template>
+    </div>
+    <div>
+      <h3 class="text-lg font-bold">Cómo funciona</h3>
+      <ul class="mt-2 list-disc space-y-1.5 pl-5 text-sm text-pretty text-gray-600 dark:text-gray-300">
+        {steps.map((step) => <li>{step}</li>)}
+      </ul>
+    </div>
+  </div>
+</section>

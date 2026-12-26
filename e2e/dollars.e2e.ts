@@ -14,7 +14,12 @@ test("opens the page of a dollar from its card, and goes back", async ({ page })
   await expect(page).toHaveTitle(/^Dólar MEP hoy/);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Dólar MEP hoy");
   await expect(page.getByRole("article").getByRole("definition")).toHaveText(["$ 250,00", "$ 200,00"]);
-  await expect(page.getByRole("heading", { level: 2 })).toHaveText(["Qué es", "Quién lo puede comprar", "MEP o CCL"]);
+  await expect(page.getByRole("heading", { level: 2 })).toHaveText([
+    "Avisarme cuando llegue a un precio",
+    "Qué es",
+    "Quién lo puede comprar",
+    "MEP o CCL",
+  ]);
 
   await page.goBack();
   await page.getByRole("link", { name: "Qué es y quién lo puede comprar" }).click();

@@ -26,5 +26,7 @@ export default defineConfig({
     // It ignores the lock of Astro, so another preview can be open.
     command: `npx astro build && npx astro preview --port ${PORT} --ignore-lock`,
     url: `http://localhost:${PORT}`,
+    // The site only has alerts with this key. The tests do not send any.
+    env: { PUBLIC_VAPID_KEY: "tests" },
   },
 });

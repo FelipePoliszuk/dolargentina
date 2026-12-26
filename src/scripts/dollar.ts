@@ -2,10 +2,12 @@
 
 import { dollarsFailureMessage, fetchDollars, type Rates } from "../lib/rates";
 import { setupFeaturedChart } from "./featured-chart";
+import { setupPriceAlert } from "./price-alert";
 import { renderQuotes, renderStatus } from "./quotes";
 import { keepFresh } from "./refresh";
 
 const chart = setupFeaturedChart();
+const alert = setupPriceAlert();
 // Last quotes that arrived. A failed refresh keeps the previous ones.
 const rates: Rates = { dollars: new Map(), currencies: new Map(), ecb: null };
 
@@ -20,5 +22,6 @@ keepFresh(async () => {
 
   renderQuotes(rates);
   chart.update(rates);
+  alert?.update(rates);
   renderStatus(message);
 });

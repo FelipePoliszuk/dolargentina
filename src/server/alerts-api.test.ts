@@ -56,9 +56,12 @@ it("sends a notification only with the first alert, and does not repeat an alert
   expect(send.mock.calls[0]?.[1].title).toBe("Las alertas funcionan");
 });
 
-it.each(["gone", "failed"] as const)("keeps nothing of a browser if its first notification is %s", async (result) => {
+it.each([
+  { result: "gone", status: 503 },
+  { result: "failed", status: 502 },
+] as const)("keeps nothing of a browser if its first notification is $result", async ({ result, status }) => {
   send.mockResolvedValueOnce(result);
-  expect((await create({ subscription: ana, alert })).status).toBe(502);
+  expect((await create({ subscription: ana, alert })).status).toBe(status);
   expect(await store.list(ana.endpoint)).toEqual([]);
 });
 

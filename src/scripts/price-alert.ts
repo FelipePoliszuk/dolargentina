@@ -18,8 +18,12 @@ import { askPermission, currentSubscription, missingSupport, subscribe } from ".
 /** A reason that the reader can understand. */
 class Problem extends Error {}
 
+/** Google can take ten seconds or more to know a browser that just subscribed. */
+const RETRY_MS = 3000;
+const RETRIES = 12;
+
 /** Asks the server, which always answers with the alerts of this browser. */
-async function request(method: string, path: string, body: unknown): Promise<Alert[]> {
+async function request(method: string, path: string, body: unknown, retries = 0): Promise<Alert[]> {
   const response = await fetch(path, {
     method,
     headers: { "Content-Type": "application/json" },
@@ -27,6 +31,10 @@ async function request(method: string, path: string, body: unknown): Promise<Ale
     // It waits for the notification service, so it takes longer than a price.
     signal: AbortSignal.timeout(2 * TIMEOUT_MS),
   });
+  if (response.status === 503 && retries > 0) {
+    await new Promise((resolve) => setTimeout(resolve, RETRY_MS));
+    return request(method, path, body, retries - 1);
+  }
   if (response.status === 409) {
     throw new Problem(`Ya tenés ${MAX_ALERTS} alertas, que es el máximo. Borrá una para agregar otra.`);
   }
@@ -99,7 +107,8 @@ export function setupPriceAlert() {
     if (permission !== "granted") throw new Problem("Para avisarte hace falta que aceptes las notificaciones.");
 
     const first = list.hidden;
-    renderList(await request("POST", "/api/alerts", { subscription: await subscribe(), alert }));
+    if (first) status.textContent = "Un momento, la primera vez puede tardar hasta un minuto…";
+    renderList(await request("POST", "/api/alerts", { subscription: await subscribe(), alert }, RETRIES));
     field.write(null);
     return first
       ? "Listo. Te mandamos una notificación de prueba. Si no la ves, revisá que tu dispositivo deje que el navegador las muestre."
@@ -120,7 +129,7 @@ export function setupPriceAlert() {
     if (busy) return;
     busy = true;
     submit.disabled = true;
-    status.textContent = "Un momento, puede tardar unos segundos…";
+    status.textContent = "Un momento…";
     try {
       status.textContent = await action();
     } catch (reason) {

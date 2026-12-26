@@ -145,6 +145,10 @@ export interface FetchResult {
   errors: unknown[];
 }
 
+/** The quotes of the dollars alone. Throws if they do not arrive. */
+export const fetchDollars = async (fetchFn: typeof fetch = fetch): Promise<QuoteMap> =>
+  parseQuotes(await fetchJson(DOLLARS_URL, fetchFn), "casa");
+
 /**
  * Fetches the three sources in parallel. One failing does not hide the
  * others: its result comes back as null and its error is in `errors`.
@@ -154,7 +158,7 @@ export interface FetchResult {
  */
 export async function fetchRates(fetchFn: typeof fetch = fetch): Promise<FetchResult> {
   const [dollars, currencies, ecb] = await Promise.allSettled([
-    fetchJson(DOLLARS_URL, fetchFn).then((data) => parseQuotes(data, "casa")),
+    fetchDollars(fetchFn),
     fetchJson(CURRENCIES_URL, fetchFn).then((data) => parseQuotes(data, "moneda")),
     fetchJson(ECB_URL, fetchFn).then(parseEcbRates),
   ]);
@@ -170,6 +174,12 @@ export async function fetchRates(fetchFn: typeof fetch = fetch): Promise<FetchRe
   };
 }
 
+const OUTDATED = "No se pudieron actualizar las cotizaciones. Se muestran los últimos datos obtenidos.";
+const NOTHING = "No se pudieron cargar las cotizaciones. Revisá tu conexión y probá de nuevo.";
+
+/** Message for the status banner when fetchDollars() fails. */
+export const dollarsFailureMessage = (rates: Rates): string => (rates.dollars.size > 0 ? OUTDATED : NOTHING);
+
 /**
  * Message for the status banner after a refresh, or null if everything
  * loaded. `rates` must already include whatever this refresh brought.
@@ -182,12 +192,12 @@ export function failureMessage(result: FetchResult, rates: Rates): string | null
 
   if (failed.length === 0) return null;
   if (failed.every((source) => source.loaded)) {
-    return "No se pudieron actualizar las cotizaciones. Se muestran los últimos datos obtenidos.";
+    return OUTDATED;
   }
   // Without DolarAPI there is nothing to show: the ECB currencies also
   // need the price of the dollar.
   if (dollars.failed && currencies.failed && !dollars.loaded && !currencies.loaded) {
-    return "No se pudieron cargar las cotizaciones. Revisá tu conexión y probá de nuevo.";
+    return NOTHING;
   }
   return "No se pudieron cargar algunas cotizaciones.";
 }

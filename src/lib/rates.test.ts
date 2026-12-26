@@ -4,7 +4,9 @@ import {
   DOLLARS_URL,
   ECB_URL,
   crossQuote,
+  dollarsFailureMessage,
   failureMessage,
+  fetchDollars,
   fetchRates,
   latestUpdate,
   parseEcbRates,
@@ -201,6 +203,30 @@ describe("fetchRates", () => {
     expect(result.currencies).toBeNull();
     expect(result.ecb).toBeNull();
     expect(result.errors).toHaveLength(3);
+  });
+});
+
+describe("fetchDollars", () => {
+  it("asks only for the dollars", async () => {
+    const urls: string[] = [];
+    const quotes = await fetchDollars(async (url) => {
+      urls.push(String(url));
+      return Response.json(dollars);
+    });
+    expect(urls).toEqual([DOLLARS_URL]);
+    expect(quotes.get("blue")?.sell).toBe(parseQuotes(dollars, "casa").get("blue")?.sell);
+  });
+
+  it("fails if they do not arrive", async () => {
+    await expect(fetchDollars(async () => new Response(null, { status: 500 }))).rejects.toThrow();
+  });
+});
+
+describe("dollarsFailureMessage", () => {
+  it("tells the first failure from the ones after some prices", () => {
+    const rates: Rates = { dollars: new Map(), currencies: new Map(), ecb: null };
+    expect(dollarsFailureMessage(rates)).toContain("Revisá tu conexión");
+    expect(dollarsFailureMessage({ ...rates, dollars: parseQuotes(dollars, "casa") })).toContain("últimos datos");
   });
 });
 

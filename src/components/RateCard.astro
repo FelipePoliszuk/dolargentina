@@ -12,9 +12,13 @@ interface Props {
   decimals?: number;
   /** The color of its line in the charts, if it has one. */
   color?: string;
+  /** Its own page. The whole card is the link. */
+  href?: string;
 }
 
-const { title, quote, decimals = 2, color } = Astro.props;
+const { title, quote, decimals = 2, color, href } = Astro.props;
+// The arrow of a link stays with the last word when the name takes two lines.
+const [, start, end] = title.match(/^(.* )?(.*)$/) ?? [];
 const fields = [
   { field: "buy", label: "Compra", weight: "font-medium" },
   { field: "sell", label: "Venta", weight: "font-bold" },
@@ -22,21 +26,59 @@ const fields = [
 ---
 
 <article
-  class="col-span-full grid grid-cols-subgrid items-center px-4 py-3 sm:col-span-1 sm:block @max-[16rem]:block sm:rounded-2xl sm:bg-white sm:p-5 sm:dark:bg-gray-800"
+  class:list={[
+    "group relative col-span-full grid grid-cols-subgrid items-center px-4 py-3 max-[22rem]:px-3 sm:col-span-1 sm:block @max-[16rem]:block sm:rounded-2xl sm:bg-white sm:p-5 sm:dark:bg-gray-800",
+    href && "sm:hover:ring-2 sm:hover:ring-accent",
+  ]}
 >
   <div class="sm:mb-3 sm:flex sm:flex-wrap sm:items-baseline sm:justify-between sm:gap-x-3">
     <h2 class="flex items-center gap-2 text-[0.9375rem] leading-tight font-semibold sm:text-base">
       {
         color && (
           <span
-            class="h-1 w-4 shrink-0 rounded-full forced-color-adjust-none max-[24rem]:hidden"
+            class="h-1 w-4 shrink-0 rounded-full forced-color-adjust-none max-[26rem]:hidden"
             style={`background: ${color}`}
           />
         )
       }
-      {title}
+      {
+        href ? (
+          <a href={href} class="outline-none after:absolute after:inset-0 after:rounded-2xl focus-visible:after:outline-2">
+            {start}
+            <span class="whitespace-nowrap">
+              {end}
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2.5"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                class="mb-0.5 inline size-4 text-gray-600 transition-transform group-hover:translate-x-0.5 dark:text-gray-300"
+                aria-hidden="true"
+              >
+                <path d="m9 6 6 6-6 6" />
+              </svg>
+            </span>
+          </a>
+        ) : (
+          title
+        )
+      }
     </h2>
-    <p class="text-xs text-gray-600 max-sm:mt-1 has-data-missing:hidden dark:text-gray-300">
+    {
+      href && (
+        <p class="hidden text-xs font-medium sm:group-hover:block" aria-hidden="true">
+          Qué es y su historial
+        </p>
+      )
+    }
+    <p
+      class:list={[
+        "text-xs text-gray-600 max-sm:mt-1 has-data-missing:hidden dark:text-gray-300",
+        href && "sm:group-hover:hidden",
+      ]}
+    >
       <span class="max-xl:sr-only">Actualizado:</span>{" "}
       <span data-quote={quote} data-field="updated"><ValueSkeleton class="w-20" /></span>
     </p>

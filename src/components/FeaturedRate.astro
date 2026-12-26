@@ -1,21 +1,39 @@
 ---
-import { quoteKey, type DollarType } from "../data/rates";
+import { DAILY_RANGES } from "../data/ranges";
+import { DOLLAR_RATES, quoteKey, type DollarType } from "../data/rates";
+import Segmented from "./Segmented.astro";
 import ValueSkeleton from "./ValueSkeleton.astro";
 
-// The dollar that goes first, with its price in big and the last year in a
-// chart. The script of the chart is src/scripts/featured-chart.ts.
+// A dollar with its price in big and the last year in a chart: the first one
+// of the home page, and each one in its own page. The script of the chart is
+// src/scripts/featured-chart.ts.
 interface Props {
   id: DollarType;
   title: string;
+  /** On the page of the dollar: its name is the title, and the chart can go further back. */
+  page?: boolean;
 }
 
-const { id, title } = Astro.props;
+const { id, title, page = false } = Astro.props;
+const path = DOLLAR_RATES.find((dollar) => dollar.id === id)?.path;
+const ranges = DAILY_RANGES.filter(({ value }) => ["12", "60", "all"].includes(value));
 const quote = quoteKey("dollar", id);
 ---
 
 <article class="grid gap-x-10 gap-y-4 rounded-3xl bg-celeste p-5 text-gray-900 sm:p-8 md:grid-cols-[minmax(0,26rem)_minmax(50%,1fr)]">
   <div class="@container flex flex-col">
-    <h2 class="text-xl font-bold sm:text-2xl">{title}</h2>
+    {
+      page ? (
+        <h1 class="text-xl font-bold sm:text-2xl">{title} hoy</h1>
+      ) : (
+        <Fragment>
+          <h2 class="text-xl font-bold sm:text-2xl">{title}</h2>
+          <a href={path} class="w-fit text-sm font-medium underline underline-offset-4 hover:decoration-2">
+            Qué es y quién lo puede comprar
+          </a>
+        </Fragment>
+      )
+    }
     <dl class="mt-2 md:mt-auto">
       <div>
         <dt class="font-medium sm:text-lg">Venta</dt>
@@ -44,7 +62,9 @@ const quote = quoteKey("dollar", id);
   <div id="featured-chart" class="min-w-0" data-casa={id} data-name={title}>
     <div class="flex items-baseline justify-between gap-4 text-sm font-medium">
       <p data-caption>Último año</p>
-      <a href="#graficos" class="underline underline-offset-4 hover:decoration-2">Ver todo el historial</a>
+      <a href="/#graficos" class="underline underline-offset-4 hover:decoration-2">
+        {page ? "Comparar con los otros" : "Ver todo el historial"}
+      </a>
     </div>
     <div class="relative mt-2 h-36 touch-pan-y sm:h-64" data-plot>
       <svg
@@ -56,5 +76,12 @@ const quote = quoteKey("dollar", id);
         No se pudo cargar el gráfico.
       </p>
     </div>
+    {
+      page && (
+        <div class="mt-4 dark:text-white">
+          <Segmented name="featured-range" legend="Período" options={ranges} value="12" data-range />
+        </div>
+      )
+    }
   </div>
 </article>

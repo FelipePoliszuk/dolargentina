@@ -1,15 +1,18 @@
 // Single source for every rate the site shows: the cards, the calculator
 // options and the calculator table are all built from these lists.
 
-/** US dollar rates, keyed by the `casa` field of DolarAPI's /v1/dolares. */
+/**
+ * US dollar rates, keyed by the `casa` field of DolarAPI's /v1/dolares.
+ * Each one has a page of its own at `path`.
+ */
 export const DOLLAR_RATES = [
-  { id: "oficial", name: "Dólar oficial" },
-  { id: "blue", name: "Dólar blue" },
-  { id: "bolsa", name: "Dólar MEP" },
-  { id: "contadoconliqui", name: "Dólar CCL" },
-  { id: "tarjeta", name: "Dólar tarjeta" },
-  { id: "mayorista", name: "Dólar mayorista" },
-  { id: "cripto", name: "Dólar cripto" },
+  { id: "oficial", name: "Dólar oficial", path: "/dolar-oficial" },
+  { id: "blue", name: "Dólar blue", path: "/dolar-blue" },
+  { id: "bolsa", name: "Dólar MEP", path: "/dolar-mep" },
+  { id: "contadoconliqui", name: "Dólar CCL", path: "/dolar-ccl" },
+  { id: "tarjeta", name: "Dólar tarjeta", path: "/dolar-tarjeta" },
+  { id: "mayorista", name: "Dólar mayorista", path: "/dolar-mayorista" },
+  { id: "cripto", name: "Dólar cripto", path: "/dolar-cripto" },
 ] as const;
 
 /**

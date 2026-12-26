@@ -6,6 +6,7 @@ import InflationChart from "./InflationChart.astro";
 import MonthlyInflationChart from "./MonthlyInflationChart.astro";
 import PanelTitle from "./PanelTitle.astro";
 import RateCard from "./RateCard.astro";
+import RatesStatus from "./RatesStatus.astro";
 import RiskChart from "./RiskChart.astro";
 import { CURRENCIES, DOLLAR_RATES, ECB_CURRENCIES, quoteKey } from "../data/rates";
 
@@ -16,34 +17,20 @@ const others = DOLLAR_RATES.filter((rate) => rate !== featured);
 const panel = "p-4";
 // Phones show the rates as a list, with the prices in columns.
 const grid =
-  "grid grid-cols-[1fr_auto_auto] gap-x-3 max-sm:divide-y max-sm:divide-gray-200 max-sm:rounded-2xl max-sm:bg-white sm:grid-cols-2 sm:gap-4 lg:grid-cols-3 max-sm:dark:divide-gray-700 max-sm:dark:bg-gray-800";
+  "grid grid-cols-[1fr_auto_auto] gap-x-3 max-[22rem]:gap-x-2 max-sm:divide-y max-sm:divide-gray-200 max-sm:rounded-2xl max-sm:bg-white sm:grid-cols-2 sm:gap-4 lg:grid-cols-3 max-sm:dark:divide-gray-700 max-sm:dark:bg-gray-800";
 const refresh = "Se vuelven a consultar cada minuto";
 ---
 
 <main class="container mx-auto flex-1 pt-1 sm:pt-2">
-  <div
-    id="rates-status"
-    role="alert"
-    hidden
-    class="mx-4 mt-3 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-300 bg-amber-50 px-4 py-3 text-amber-900 dark:border-amber-700 dark:bg-amber-950 dark:text-amber-100"
-  >
-    <p id="rates-status-text"></p>
-    <button
-      id="rates-retry"
-      type="button"
-      class="cursor-pointer rounded-md bg-amber-900 px-3 py-1.5 text-sm font-medium text-white hover:bg-amber-800 disabled:cursor-default disabled:opacity-60 dark:bg-amber-200 dark:text-amber-950 dark:hover:bg-amber-100"
-    >
-      Reintentar
-    </button>
-  </div>
+  <RatesStatus />
 
   <div id="panel-dolar" role="tabpanel" aria-labelledby="tab-dolar" tabindex="0" class={`@container ${panel}`}>
     <PanelTitle note={refresh}>Cotizaciones del dólar hoy</PanelTitle>
     <FeaturedRate id={featured.id} title={featured.name} />
     <div class={`mt-4 ${grid}`}>
       {
-        others.map(({ id, name }) => (
-          <RateCard title={name} quote={quoteKey("dollar", id)} color={`var(--dollar-${id})`} />
+        others.map(({ id, name, path }) => (
+          <RateCard title={name} quote={quoteKey("dollar", id)} color={`var(--dollar-${id})`} href={path} />
         ))
       }
     </div>

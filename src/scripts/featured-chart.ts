@@ -1,18 +1,18 @@
 import type { DollarType } from "../data/rates";
-import { DAY, linePath, monthsBefore, pointsBetween, scale, timeTicks, valueAt, type Point } from "../lib/chart";
-import { formatDayMonth, formatPesos } from "../lib/format";
+import { DAY, linePath, monthsBefore, pointsBetween, scale, segments, timeTicks, valueAt, type Point } from "../lib/chart";
+import { formatDayMonth, formatNumericDay, formatPesos } from "../lib/format";
 import { fetchDollarPrices, withQuote } from "../lib/history";
 import type { Quote, Rates } from "../lib/rates";
 import { svg } from "./svg";
 
-const MONTHS = 12;
 /** The margins leave room for the dates and for the highest and lowest prices. */
 const MARGIN = { top: 28, right: 12, bottom: 46, left: 2 };
 
 /**
- * The price of the featured dollar in the last year. It has no axis with
- * values: it marks the highest and the lowest price, and the pointer reads
- * the others. The tab of the charts has the same line with a keyboard.
+ * The price of the featured dollar in the last year, or in the period chosen
+ * on its own page. It has no axis with values: it marks the highest and the
+ * lowest price, and the pointer reads the others. The tab of the charts has
+ * the same line with a keyboard.
  */
 export function setupFeaturedChart(): { update(rates: Rates): void } {
   const card = document.getElementById("featured-chart");
@@ -22,7 +22,7 @@ export function setupFeaturedChart(): { update(rates: Rates): void } {
   const canvas = find<SVGSVGElement>("[data-canvas]");
   const caption = find<HTMLElement>("[data-caption]");
   const error = find<HTMLElement>("[data-error]");
-  const period = caption.textContent;
+  const ranges = [...card.querySelectorAll<HTMLInputElement>("[data-range]")];
   const id = card.dataset.casa as DollarType;
 
   let prices: Point[] | null = null;
@@ -36,7 +36,15 @@ export function setupFeaturedChart(): { update(rates: Rates): void } {
     if (!prices || width === 0) return;
     const current = withQuote(prices, quote);
     const last = current[current.length - 1];
-    const points = pointsBetween(current, monthsBefore(last.time, MONTHS), last.time);
+    const startOf = (months: string) => (months === "all" ? 0 : monthsBefore(last.time, Number(months)));
+    // A period longer than the history would be the same as all of it.
+    for (const { value, parentElement } of ranges) {
+      if (parentElement) parentElement.hidden = value !== "all" && startOf(value) < current[0].time;
+    }
+    const range = ranges.find(({ checked }) => checked)?.value ?? "12";
+    const points = pointsBetween(current, startOf(range), last.time);
+    const period = describePeriod(range, points[0].time);
+    const formatDate = range === "12" ? formatDayMonth : formatNumericDay;
     const lowest = points.reduce((a, b) => (b.value < a.value ? b : a));
     const highest = points.reduce((a, b) => (b.value > a.value ? b : a));
 
@@ -60,6 +68,10 @@ export function setupFeaturedChart(): { update(rates: Rates): void } {
 
     const line = linePath(points, x, y);
     const floor = height - 20;
+    // One for each part of the line, which stops where there is no data.
+    const shade = segments(points)
+      .map((part) => `${linePath(part, x, y)}V${floor}H${x(part[0].time)}Z`)
+      .join("");
     const marker = svg("line", { y1: MARGIN.top - 20, y2: floor, class: "stroke-gray-900/50" });
     const dot = svg("circle", { r: 8, class: "fill-sol stroke-gray-900 stroke-3" });
     canvas.replaceChildren(
@@ -70,7 +82,7 @@ export function setupFeaturedChart(): { update(rates: Rates): void } {
         svg("stop", { offset: 0, class: "[stop-color:var(--color-gray-900)] [stop-opacity:0.22]" }),
         svg("stop", { offset: 1, class: "[stop-color:var(--color-gray-900)] [stop-opacity:0]" }),
       ),
-      svg("path", { d: `${line}V${floor}H${x(points[0].time)}Z`, fill: "url(#featured-shade)" }),
+      svg("path", { d: shade, fill: "url(#featured-shade)" }),
       svg("path", { d: line, class: "fill-none stroke-gray-900 stroke-3 [stroke-linejoin:round]" }),
       svg(
         "g",
@@ -86,7 +98,7 @@ export function setupFeaturedChart(): { update(rates: Rates): void } {
     );
     canvas.setAttribute(
       "aria-label",
-      `${card.dataset.name} en el último año: el precio de venta más bajo fue ${formatPesos(lowest.value)} y el más alto, ${formatPesos(highest.value)}.`,
+      `${card.dataset.name}, ${period.toLowerCase()}: el precio de venta más bajo fue ${formatPesos(lowest.value)} y el más alto, ${formatPesos(highest.value)}.`,
     );
 
     const dayAt = scale([left, right], [points[0].time, last.time]);
@@ -100,7 +112,7 @@ export function setupFeaturedChart(): { update(rates: Rates): void } {
       marker.style.display = pixel === null ? "none" : "";
       dot.setAttribute("cx", String(x(time)));
       dot.setAttribute("cy", String(y(value)));
-      caption.textContent = pixel === null ? period : `${formatDayMonth(time)}: ${formatPesos(value)}`;
+      caption.textContent = pixel === null ? period : `${formatDate(time)}: ${formatPesos(value)}`;
     };
     moveTo(null);
   };
@@ -124,6 +136,8 @@ export function setupFeaturedChart(): { update(rates: Rates): void } {
     else if (!loading && area.clientWidth > 0) load(false);
   }).observe(area);
 
+  for (const input of ranges) input.addEventListener("change", render);
+
   const follow = ({ clientX }: PointerEvent) => moveTo(clientX - area.getBoundingClientRect().left);
   area.addEventListener("pointerdown", follow);
   area.addEventListener("pointermove", follow);
@@ -137,4 +151,11 @@ export function setupFeaturedChart(): { update(rates: Rates): void } {
       else if (!error.hidden && !loading && area.clientWidth > 0) load(true);
     },
   };
+}
+
+/** The period of the chart: "Último año", "Últimos 5 años" or "Desde 2018". */
+function describePeriod(months: string, start: number): string {
+  if (months === "all") return `Desde ${new Date(start).getUTCFullYear()}`;
+  const years = Number(months) / 12;
+  return years === 1 ? "Último año" : `Últimos ${years} años`;
 }

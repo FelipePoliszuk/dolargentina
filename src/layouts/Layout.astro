@@ -14,7 +14,8 @@ const {
   description = "Precio del dólar oficial, blue, MEP, CCL, tarjeta y cripto en Argentina, con calculadoras de monedas, inflación y plazo fijo, historial del dólar y riesgo país.",
   noindex = false,
 } = Astro.props;
-const canonical = new URL(Astro.url.pathname, Astro.site);
+// The build writes "/dolar-mep/", and the links say "/dolar-mep".
+const canonical = new URL(Astro.url.pathname.replace(/(.)\/$/, "$1"), Astro.site);
 const image = new URL("/og-image.png", Astro.site);
 ---
 

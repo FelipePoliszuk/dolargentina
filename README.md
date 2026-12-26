@@ -2,7 +2,7 @@
 
 ![CI](https://github.com/FelipePoliszuk/dolargentina/actions/workflows/ci.yml/badge.svg)
 
-Cotizaciones del dólar en Argentina (oficial, blue, MEP, CCL, tarjeta, mayorista y cripto) y de otras monedas (euro, real, peso uruguayo, peso chileno, libra esterlina y zloty polaco). Tiene tres calculadoras: una pasa de una moneda a otra, otra pasa pesos de una fecha a los de hoy, y la tercera compara cuánto habría rendido un plazo fijo o el dólar. También tiene gráficos con el historial del dólar, la inflación y el riesgo país, sombreados según quién gobernaba. Está publicada en https://dolargentina.vercel.app.
+Cotizaciones del dólar en Argentina (oficial, blue, MEP, CCL, tarjeta, mayorista y cripto) y de otras monedas (euro, real, peso uruguayo, peso chileno, libra esterlina y zloty polaco). Tiene tres calculadoras: una pasa de una moneda a otra, otra pasa pesos de una fecha a los de hoy, y la tercera compara cuánto habría rendido un plazo fijo o el dólar. También tiene gráficos con el historial del dólar, la inflación y el riesgo país, sombreados según quién gobernaba, y una página para cada dólar que explica qué es y quién lo puede comprar. Está publicada en https://dolargentina.vercel.app.
 
 ![Página principal de Dolargentina: el dólar blue a $ 1.705,00 con un gráfico del último año, y los precios de los otros seis dólares](docs/screenshot.png)
 
@@ -10,11 +10,20 @@ Es un sitio estático hecho con Astro, TypeScript y Tailwind CSS. El navegador p
 
 ## Cómo funciona
 
-1. Astro genera la página con las tarjetas listas y un esqueleto de carga en lugar de cada precio.
+1. Astro genera las páginas con las tarjetas listas y un esqueleto de carga en lugar de cada precio.
 2. Al abrirla, el navegador pide en paralelo `/v1/dolares` y `/v1/cotizaciones` a DolarAPI y el cambio de la libra y el zloty a Frankfurter, con un límite de 10 segundos por pedido.
 3. Las respuestas se validan y se convierten en cotizaciones. Si falla un pedido, lo que llegó de los otros se muestra igual. Si falla una actualización, quedan los últimos datos y aparece un aviso con un botón para reintentar.
 4. El dólar blue va primero, con un gráfico del último año que termina en el precio de ese momento. Si el gráfico no carga, el precio se ve igual, y se vuelve a intentar con la próxima actualización.
 5. Los precios se muestran con el formato de Argentina ("$ 1.645,00") y con la hora en que DolarAPI actualizó cada cotización, en horario de Buenos Aires.
+
+## Páginas de cada dólar
+
+![Página del dólar CCL: su precio, un gráfico del último año, qué es, quién lo puede comprar y en qué se diferencia del MEP](docs/dolar.png)
+
+- Cada tarjeta del inicio lleva a la página de ese dólar, por ejemplo [/dolar-mep](https://dolargentina.vercel.app/dolar-mep). Las siete salen de una sola plantilla, `src/pages/[dollar].astro`.
+- El gráfico muestra un año, cinco o todo el historial, que según el dólar empieza entre 2011 y 2023.
+- Los textos están en `src/data/guides.ts`. Las reglas se verificaron en las normas del Banco Central, la CNV y ARCA, y cada página tiene los enlaces y la fecha de esa revisión. Como cambian seguido, hay que volver a leerlas antes de tocar un texto.
+- Cada página tiene su título y su descripción para los buscadores, y todas están en `/sitemap.xml`.
 
 ## Calculadoras
 
@@ -91,16 +100,19 @@ Los tests de la página necesitan los navegadores de Playwright, que se bajan un
 
 ```
 e2e/                   tests de la página con Playwright y las respuestas que usan
-public/                favicon, ícono para iOS e imagen de vista previa para redes
+public/                favicon, ícono para iOS, imagen de vista previa para redes y
+                       robots.txt
 src/
   components/          Header (con las pestañas), Main, Footer, las cotizaciones
-                       (FeaturedRate, el dólar que va primero, y RateCard), las tres
+                       (FeaturedRate, el dólar en grande con su gráfico, RateCard y
+                       DollarNav, la lista para pasar de un dólar a otro), las tres
                        calculadoras (CurrencyCalculator, InflationCalculator e
                        InvestmentCalculator), los cuatro gráficos (DollarChart,
                        MonthlyInflationChart, InflationChart y RiskChart) y las
                        piezas que comparten, como ChartPlot, Segmented y CopyLink
   data/rates.ts        lista única de dólares y monedas: de ahí salen las tarjetas,
                        la calculadora, su tabla y las líneas del gráfico
+  data/guides.ts       qué es cada dólar y quién lo puede comprar, con sus fuentes
   data/ranges.ts       períodos de los gráficos con un valor por día
   data/terms.ts        quién gobernó desde 1943, con el color de cada uno
   data/investments.ts  lo que se compara en "¿Qué convenía?"
@@ -110,7 +122,7 @@ src/
                        ArgentinaDatos, conversión, ajuste por inflación, inversiones,
                        enlaces de las calculadoras, formato y geometría de los
                        gráficos
-  pages/               página principal y 404
+  pages/               página principal, la de cada dólar, 404 y mapa del sitio
   scripts/             código del navegador: actualización, pestañas, calculadoras y
                        gráficos
   styles/global.css    colores del sitio y de los gráficos, en claro y en oscuro

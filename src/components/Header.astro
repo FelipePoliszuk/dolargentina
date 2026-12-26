@@ -1,12 +1,29 @@
 ---
-// Each tab controls the panel of Main.astro with the same id: tab-dolar shows
-// panel-dolar.
-const tabs = [
+// On the home page each section is a tab, which controls the panel of
+// Main.astro with the same id: tab-dolar shows panel-dolar. The other pages
+// have links to them.
+interface Props {
+  /** The section a page belongs to, if it is not the home page. */
+  section?: string;
+}
+
+const { section } = Astro.props;
+const sections = [
   { id: "dolar", label: "Dólar" },
   { id: "monedas", label: "Otras monedas" },
   { id: "calculadora", label: "Calculadora" },
   { id: "graficos", label: "Gráficos" },
 ];
+
+// Under the logo, or next to it if there is room.
+const list =
+  "order-last flex w-full flex-wrap justify-between gap-x-2 sm:justify-start lg:order-none lg:mr-auto lg:w-auto lg:self-stretch";
+const item =
+  "flex cursor-pointer items-center border-y-3 border-transparent py-1.5 text-[0.8125rem] font-medium whitespace-nowrap text-gray-600 transition-colors hover:text-gray-900 min-[24rem]:px-1 min-[24rem]:text-sm sm:px-4 lg:text-base dark:text-gray-300 dark:hover:text-white";
+const selected = {
+  tab: "aria-selected:border-b-accent aria-selected:font-semibold aria-selected:text-gray-900 dark:aria-selected:text-white",
+  link: "aria-[current]:border-b-accent aria-[current]:font-semibold aria-[current]:text-gray-900 dark:aria-[current]:text-white",
+};
 ---
 
 <header class="border-b border-gray-200 bg-white dark:border-gray-700 dark:bg-gray-900">
@@ -24,28 +41,37 @@ const tabs = [
       </svg>
       Dolargentina
     </a>
-    {/* Under the logo, or next to it if there is room. */}
-    <div
-      role="tablist"
-      aria-label="Secciones"
-      class="order-last flex w-full flex-wrap justify-between gap-x-2 sm:justify-start lg:order-none lg:mr-auto lg:w-auto lg:self-stretch"
-    >
-      {
-        tabs.map(({ id, label }, index) => (
-          <button
-            type="button"
-            role="tab"
-            id={`tab-${id}`}
-            aria-controls={`panel-${id}`}
-            aria-selected={index === 0 ? "true" : "false"}
-            tabindex={index === 0 ? "0" : "-1"}
-            class="cursor-pointer border-y-3 border-transparent py-1.5 text-[0.8125rem] font-medium whitespace-nowrap text-gray-600 transition-colors hover:text-gray-900 min-[24rem]:px-1 min-[24rem]:text-sm sm:px-4 lg:text-base aria-selected:border-b-accent aria-selected:font-semibold aria-selected:text-gray-900 dark:text-gray-300 dark:hover:text-white dark:aria-selected:text-white"
-          >
-            {label}
-          </button>
-        ))
-      }
-    </div>
+    {
+      section ? (
+        <nav aria-label="Secciones" class={list}>
+          {sections.map(({ id, label }, index) => (
+            <a
+              href={index === 0 ? "/" : `/#${id}`}
+              aria-current={id === section ? "true" : undefined}
+              class:list={[item, selected.link]}
+            >
+              {label}
+            </a>
+          ))}
+        </nav>
+      ) : (
+        <div role="tablist" aria-label="Secciones" class={list}>
+          {sections.map(({ id, label }, index) => (
+            <button
+              type="button"
+              role="tab"
+              id={`tab-${id}`}
+              aria-controls={`panel-${id}`}
+              aria-selected={index === 0 ? "true" : "false"}
+              tabindex={index === 0 ? "0" : "-1"}
+              class:list={[item, selected.tab]}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+      )
+    }
     <div class="flex items-center gap-1">
       <button
         id="theme-toggle"

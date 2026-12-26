@@ -3,9 +3,11 @@
 
 import { DAY, monthOf, monthStart, type Month, type Point } from "./chart";
 import { chainInflation, type Inflation, type PriceIndex } from "./price-index";
-import { fetchJson } from "./rates";
+import { fetchJson, type Quote } from "./rates";
+import type { DollarType } from "../data/rates";
 
 export const DOLLAR_HISTORY_URL = "https://api.argentinadatos.com/v1/cotizaciones/dolares";
+export const dollarPricesUrl = (id: DollarType) => `${DOLLAR_HISTORY_URL}/${id}`;
 export const YEARLY_INFLATION_URL = "https://api.argentinadatos.com/v1/finanzas/indices/inflacionInteranual";
 export const MONTHLY_INFLATION_URL = "https://api.argentinadatos.com/v1/finanzas/indices/inflacion";
 export const COUNTRY_RISK_URL = "https://api.argentinadatos.com/v1/finanzas/indices/riesgo-pais";
@@ -143,8 +145,11 @@ async function fetchSeries<T>(
 export const lastDay = (history: ReadonlyMap<string, readonly Point[]>): number =>
   Math.max(...[...history.values()].map((points) => points[points.length - 1].time));
 
-/** The last day that is over in Buenos Aires, at UTC-3. */
-const yesterday = () => (Math.floor((Date.now() - DAY / 8) / DAY) - 1) * DAY;
+/** The day of a moment in Buenos Aires, at UTC-3. */
+const dayOf = (time: number) => Math.floor((time - DAY / 8) / DAY) * DAY;
+
+/** The last day that is over there. */
+const yesterday = () => dayOf(Date.now()) - DAY;
 
 /** The same, without counting Saturdays and Sundays. */
 function lastWeekday(): number {
@@ -156,6 +161,28 @@ function lastWeekday(): number {
 /** The price of each day is added when it ends. */
 export const fetchDollarHistory = (options: Options = {}): Promise<DollarHistory> =>
   fetchSeries(DOLLAR_HISTORY_URL, parseDollarHistory, (history) => lastDay(history) >= yesterday(), options);
+
+/** The same for a single dollar type, which is a tenth of the size. */
+export const fetchDollarPrices = (id: DollarType, options: Options = {}): Promise<DollarPoint[]> =>
+  fetchSeries(
+    dollarPricesUrl(id),
+    (data) => {
+      const points = parseDollarHistory(data).get(id);
+      if (!points) throw new Error(`ArgentinaDatos returned no prices of the dollar "${id}"`);
+      return points;
+    },
+    (points) => points[points.length - 1].time >= yesterday(),
+    options,
+  );
+
+/** Ends a series with the current price, which takes the place of the one of its day. */
+export function withQuote(points: readonly Point[], quote: Quote | undefined): Point[] {
+  if (!quote?.sell || !quote.updatedAt) return [...points];
+  const time = dayOf(quote.updatedAt.getTime());
+  // On a day without a new quote, the series may already go further.
+  if (points.some((point) => point.time > time)) return [...points];
+  return [...points.filter((point) => point.time < time), { time, value: quote.sell }];
+}
 
 /**
  * The country risk of each day, in points of the index. Since 2025 the

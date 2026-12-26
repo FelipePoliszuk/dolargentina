@@ -2,6 +2,16 @@ import { ECB_CURRENCIES } from "../data/rates";
 import { describeEcbRates, formatDateTime, formatPesos, type PerDollar } from "../lib/format";
 import { latestUpdate, quoteByKey, type Rates } from "../lib/rates";
 
+/** Makes what follows the decimal comma smaller, to tell the pesos from afar. */
+function shrinkCents(element: HTMLElement) {
+  const [pesos, cents] = (element.textContent ?? "").split(",");
+  if (!cents) return;
+  const small = document.createElement("span");
+  small.className = "text-[0.5em] tracking-tight";
+  small.textContent = `,${cents}`;
+  element.replaceChildren(pesos, small);
+}
+
 /**
  * Fills every element that has a data-quote attribute. Called after each
  * refresh, so a quote that is still missing at this point has no data.
@@ -11,9 +21,8 @@ export function renderQuotes(rates: Rates) {
     const quote = quoteByKey(rates, element.dataset.quote ?? "");
 
     if (element.dataset.field === "updated") {
-      element.textContent = quote?.updatedAt
-        ? `Actualizado: ${formatDateTime(quote.updatedAt)}`
-        : "";
+      element.toggleAttribute("data-missing", !quote?.updatedAt);
+      element.textContent = quote?.updatedAt ? formatDateTime(quote.updatedAt) : "";
       continue;
     }
 
@@ -21,6 +30,7 @@ export function renderQuotes(rates: Rates) {
     element.toggleAttribute("data-missing", value == null);
     element.textContent =
       value == null ? "Sin datos" : formatPesos(value, Number(element.dataset.decimals ?? 2));
+    if (value != null && element.hasAttribute("data-small-cents")) shrinkCents(element);
   }
 
   // The note that says where the price of the ECB currencies comes from.

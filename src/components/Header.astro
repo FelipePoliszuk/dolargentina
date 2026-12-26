@@ -1,18 +1,51 @@
-<header class="bg-white shadow-sm dark:bg-gray-800">
-  <div class="container mx-auto flex items-center justify-between px-4 py-3">
-    <a href="/" class="flex items-center gap-3 text-xl font-bold lg:text-2xl">
+---
+// Each tab controls the panel of Main.astro with the same id: tab-dolar shows
+// panel-dolar.
+const tabs = [
+  { id: "dolar", label: "Dólar" },
+  { id: "monedas", label: "Otras monedas" },
+  { id: "calculadora", label: "Calculadora" },
+  { id: "graficos", label: "Gráficos" },
+];
+---
+
+<header class="border-b border-gray-200 bg-white dark:border-gray-700 dark:bg-gray-900">
+  <div class="container mx-auto flex flex-wrap items-center justify-between gap-x-6 px-4">
+    <a href="/" class="flex items-center gap-3 py-3 text-xl font-bold lg:text-2xl">
       <svg class="size-9" viewBox="0 0 24 24" aria-hidden="true">
-        <rect width="24" height="24" rx="5" class="fill-gray-900 dark:fill-white"></rect>
+        <rect width="24" height="24" rx="5" class="fill-celeste"></rect>
         <path
           d="M12 4v2m0 12v2m3.5-12C15.17 6.67 14 6 12 6 9 6 8.5 7.96 8.5 9c0 4.14 7 1.96 7 6 0 1.04-.5 3-3.5 3-2 0-3.17-.67-3.5-2"
           fill="none"
           stroke-width="2"
           stroke-linecap="round"
           stroke-linejoin="round"
-          class="stroke-white dark:stroke-gray-900"></path>
+          class="stroke-gray-900"></path>
       </svg>
       Dolargentina
     </a>
+    {/* Under the logo, or next to it if there is room. */}
+    <div
+      role="tablist"
+      aria-label="Secciones"
+      class="order-last flex w-full flex-wrap justify-between gap-x-2 sm:justify-start lg:order-none lg:mr-auto lg:w-auto lg:self-stretch"
+    >
+      {
+        tabs.map(({ id, label }, index) => (
+          <button
+            type="button"
+            role="tab"
+            id={`tab-${id}`}
+            aria-controls={`panel-${id}`}
+            aria-selected={index === 0 ? "true" : "false"}
+            tabindex={index === 0 ? "0" : "-1"}
+            class="cursor-pointer border-y-3 border-transparent py-1.5 text-[0.8125rem] font-medium whitespace-nowrap text-gray-600 transition-colors hover:text-gray-900 min-[24rem]:px-1 min-[24rem]:text-sm sm:px-4 lg:text-base aria-selected:border-b-accent aria-selected:font-semibold aria-selected:text-gray-900 dark:text-gray-300 dark:hover:text-white dark:aria-selected:text-white"
+          >
+            {label}
+          </button>
+        ))
+      }
+    </div>
     <div class="flex items-center gap-1">
       <button
         id="theme-toggle"

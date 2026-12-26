@@ -1,0 +1,14 @@
+---
+// Title of a tab. Only one is on the screen, so each one is the h1.
+interface Props {
+  /** A few words at the other end of the line. Phones have no room for them. */
+  note?: string;
+}
+
+const { note } = Astro.props;
+---
+
+<div class="mb-4 flex flex-wrap items-baseline justify-between gap-x-6">
+  <h1 class="text-xl font-bold text-balance md:text-2xl"><slot /></h1>
+  {note && <p class="text-sm text-gray-600 max-sm:hidden dark:text-gray-300">{note}</p>}
+</div>

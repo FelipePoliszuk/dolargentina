@@ -8,6 +8,7 @@ import {
   COUNTRY_RISK_URL,
   DEPOSIT_RATES_URL,
   DOLLAR_HISTORY_URL,
+  dollarPricesUrl,
   MONTHLY_INFLATION_URL,
   YEARLY_INFLATION_URL,
 } from "../src/lib/history";
@@ -37,6 +38,14 @@ const monthsSince = (year: number): string[] =>
 
 const isRise = (fecha: string) => fecha === "2024-01-31";
 
+/** The prices of a dollar type since 2019. */
+const historyOf = (casa: string) =>
+  daysSince(Date.UTC(2019, 0, 1)).map((time) => ({
+    casa,
+    fecha: toDay(time),
+    ...pricesOf(casa)[time < RISE ? "before" : "after"],
+  }));
+
 export const RESPONSES = new Map<string, unknown>([
   [
     DOLLARS_URL,
@@ -52,16 +61,8 @@ export const RESPONSES = new Map<string, unknown>([
     ],
   ],
   [ECB_URL, { base: "USD", date: "2026-12-23", rates: { GBP: 0.8, PLN: 4 } }],
-  [
-    DOLLAR_HISTORY_URL,
-    DOLLAR_HISTORY.flatMap(({ id }) =>
-      daysSince(Date.UTC(2019, 0, 1)).map((time) => ({
-        casa: id,
-        fecha: toDay(time),
-        ...pricesOf(id)[time < RISE ? "before" : "after"],
-      })),
-    ),
-  ],
+  [DOLLAR_HISTORY_URL, DOLLAR_HISTORY.flatMap(({ id }) => historyOf(id))],
+  [dollarPricesUrl("blue"), historyOf("blue")],
   [MONTHLY_INFLATION_URL, monthsSince(1992).map((fecha) => ({ fecha, valor: isRise(fecha) ? 150 : 0 }))],
   [YEARLY_INFLATION_URL, monthsSince(1944).map((fecha) => ({ fecha, valor: fecha.startsWith("2024") ? 150 : 25 }))],
   [COUNTRY_RISK_URL, daysSince(Date.UTC(1999, 0, 22)).map((time) => ({ fecha: toDay(time), valor: 800 }))],

@@ -1,43 +1,66 @@
 ---
 import ValueSkeleton from "./ValueSkeleton.astro";
 
+// Prices of a dollar or a currency: a card, or a row of the list on phones.
+// The grid it goes in is in Main.astro. A phone with very big text has no room
+// for columns, and the prices go under the name.
 interface Props {
   title: string;
   /** Links the values to a quote, see quoteKey() in src/data/rates.ts. */
   quote: string;
   /** Decimals for the price in pesos. */
   decimals?: number;
+  /** The color of its line in the charts, if it has one. */
+  color?: string;
 }
 
-const { title, quote, decimals = 2 } = Astro.props;
+const { title, quote, decimals = 2, color } = Astro.props;
 const fields = [
-  { field: "buy", label: "Compra" },
-  { field: "sell", label: "Venta" },
+  { field: "buy", label: "Compra", weight: "font-medium" },
+  { field: "sell", label: "Venta", weight: "font-bold" },
 ];
 ---
 
-<article class="rounded-xl bg-white p-3 shadow-sm sm:p-4 dark:bg-gray-800">
-  <h2 class="text-lg font-bold">{title}</h2>
-  <dl class="mt-3 grid grid-cols-2 gap-2 sm:gap-3">
+<article
+  class="col-span-full grid grid-cols-subgrid items-center px-4 py-3 sm:col-span-1 sm:block @max-[16rem]:block sm:rounded-2xl sm:bg-white sm:p-5 sm:dark:bg-gray-800"
+>
+  <div class="sm:mb-3 sm:flex sm:flex-wrap sm:items-baseline sm:justify-between sm:gap-x-3">
+    <h2 class="flex items-center gap-2 text-[0.9375rem] leading-tight font-semibold sm:text-base">
+      {
+        color && (
+          <span
+            class="h-1 w-4 shrink-0 rounded-full forced-color-adjust-none max-[24rem]:hidden"
+            style={`background: ${color}`}
+          />
+        )
+      }
+      {title}
+    </h2>
+    <p class="text-xs text-gray-600 max-sm:mt-1 has-data-missing:hidden dark:text-gray-300">
+      <span class="max-xl:sr-only">Actualizado:</span>{" "}
+      <span data-quote={quote} data-field="updated"><ValueSkeleton class="w-20" /></span>
+    </p>
+  </div>
+  {/* In a card, a price goes under the other if they do not fit together. */}
+  <dl class="col-span-2 grid grid-cols-subgrid max-sm:text-right sm:flex sm:flex-wrap sm:gap-x-4 sm:gap-y-1 @max-[16rem]:flex @max-[16rem]:flex-wrap @max-[16rem]:gap-x-3 @max-[16rem]:text-left">
     {
-      fields.map(({ field, label }) => (
-        <div class="@container rounded-lg bg-gray-100 px-2.5 py-2 dark:bg-gray-700">
-          <dt class="text-sm font-medium text-gray-600 dark:text-gray-300">{label}</dt>
-          {/* The font grows with the box (16% of its width), so the price
-              always fits on one line. */}
+      fields.map(({ field, label, weight }) => (
+        <div class="sm:flex-1 sm:basis-2/5">
+          <dt class="text-xs text-gray-600 sm:text-sm dark:text-gray-300">{label}</dt>
           <dd
-            class="mt-1 text-[length:clamp(1rem,16cqi,1.5rem)] leading-tight font-bold whitespace-nowrap data-missing:text-base data-missing:font-medium data-missing:text-gray-600 dark:data-missing:text-gray-300"
+            class:list={[
+              "leading-tight whitespace-nowrap max-[24rem]:text-[0.9375rem] sm:text-2xl",
+              "data-missing:text-base data-missing:font-medium data-missing:text-gray-600 dark:data-missing:text-gray-300",
+              weight,
+            ]}
             data-quote={quote}
             data-field={field}
             data-decimals={decimals}
           >
-            <ValueSkeleton />
+            <ValueSkeleton class="w-20 sm:w-24" />
           </dd>
         </div>
       ))
     }
   </dl>
-  <p class="mt-3 min-h-5 text-sm text-gray-600 dark:text-gray-300" data-quote={quote} data-field="updated">
-    <ValueSkeleton class="w-40" />
-  </p>
 </article>

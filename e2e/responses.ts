@@ -3,6 +3,7 @@
 // go up 150%. Before and after that day nothing changes.
 
 import { DOLLAR_HISTORY, DOLLAR_RATES } from "../src/data/rates";
+import { BUDGET_URL } from "../src/lib/budget";
 import { EXPECTED_INFLATION_URL, reservesUrls } from "../src/lib/central-bank";
 import { DAY } from "../src/lib/chart";
 import {
@@ -59,6 +60,18 @@ const reservesOf = (url: string) => {
     .map((time) => ({ fecha: toDay(time), valor: time < RISE ? 20_000 : 30_000 }));
 };
 
+/** What the government had left in each year since 1993: 2% of the GDP, or -3% while Alberto Fernández governed. */
+const budget = () => ({
+  data: Array.from({ length: 2025 - 1993 + 1 }, (_, i) => {
+    const year = 1993 + i;
+    const balance = year >= 2020 && year <= 2023 ? -3 : year === 1994 ? 0 : 2;
+    const method = year < 2007 ? 0 : year < 2015 ? 1 : 2;
+    const inMethod = (value: number) => [0, 1, 2].map((part) => (part === method ? value : null));
+    // Interest takes 1% of the GDP, which is 100.
+    return [`${year}-01-01`, ...inMethod(balance), ...inMethod(balance + 1), 100, null];
+  }),
+});
+
 export const RESPONSES = new Map<string, unknown>([
   [
     DOLLARS_URL,
@@ -82,6 +95,7 @@ export const RESPONSES = new Map<string, unknown>([
   ...reservesUrls(NOW.getTime()).map((url): [string, unknown] => [url, centralBank(reservesOf(url))]),
   // The survey came back in June 2016.
   [EXPECTED_INFLATION_URL, centralBank(monthsSince(2016).slice(5).map((fecha) => ({ fecha, valor: 50 })))],
+  [BUDGET_URL, budget()],
   // 3,65% a year: a deposit of 30 days pays 0,3%.
   [DEPOSIT_RATES_URL, daysSince(Date.UTC(2011, 0, 3)).map((time) => ({ fecha: toDay(time), valor: 0.0365 }))],
 ]);

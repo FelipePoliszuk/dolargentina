@@ -1,4 +1,5 @@
 ---
+import BudgetChart from "./BudgetChart.astro";
 import Calculator from "./Calculator.astro";
 import DollarChart from "./DollarChart.astro";
 import ExpectedInflationChart from "./ExpectedInflationChart.astro";
@@ -78,11 +79,12 @@ const refresh = "Se vuelven a consultar cada minuto";
     hidden
     class:list={[panel, "space-y-4"]}
   >
-    <PanelTitle>Historial del dólar, inflación, reservas y riesgo país</PanelTitle>
+    <PanelTitle>Historial del dólar, inflación, cuentas del Estado, reservas y riesgo país</PanelTitle>
     <DollarChart />
     <MonthlyInflationChart />
     <InflationChart />
     <ExpectedInflationChart />
+    <BudgetChart />
     <ReservesChart />
     <RiskChart />
   </div>

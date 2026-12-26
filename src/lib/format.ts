@@ -115,6 +115,13 @@ export const formatPercent = (value: number, decimals = 1): string =>
     maximumFractionDigits: decimals,
   }).format(value / 100);
 
+/** What was left or missing, for example "Superávit de 1,8%", "Déficit de 3,8%" or, if it rounds to zero, "Equilibrio". */
+export function describeBalance(value: number): string {
+  const size = formatPercent(Math.abs(value));
+  if (size === formatPercent(0)) return "Equilibrio";
+  return `${value > 0 ? "Superávit" : "Déficit"} de ${size}`;
+}
+
 /** How far a percentage ended up from the expected one, for example "10,9 puntos más". */
 export function describeDifference(expected: number, actual: number): string {
   // With one decimal, as they are published: 31.9 - 21 is 10.899999999999999.

@@ -121,6 +121,12 @@ export function inflationAxis(min: number, max: number, log: boolean, { top, bot
   return { ticks: spaced([0, ...logTicks(10, max)], y, TICK_GAP), y };
 }
 
+/** Axis for values that can be under zero, with the same steps on both sides. It always includes zero. */
+export function signedAxis(min: number, max: number, { top, bottom }: Plot): ValueAxis {
+  const ticks = linearTicks(Math.min(0, min), Math.max(0, max), 5);
+  return { ticks, y: scale([ticks[0], ticks[ticks.length - 1]], [bottom, top]) };
+}
+
 export interface TimeTick {
   time: number;
   label: string;

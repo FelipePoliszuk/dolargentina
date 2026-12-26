@@ -1,4 +1,5 @@
 import { failureMessage, fetchRates, type Rates } from "../lib/rates";
+import { setupBudgetChart } from "./budget-chart";
 import { setupCalculator } from "./calculator";
 import { setupDailyCharts } from "./daily-charts";
 import { setupDollarChart } from "./dollar-chart";
@@ -14,6 +15,7 @@ const featuredChart = setupFeaturedChart();
 setupDollarChart();
 setupInflationCharts();
 setupExpectedInflationChart();
+setupBudgetChart();
 setupDailyCharts();
 const calculator = setupCalculator(tabs);
 

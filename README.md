@@ -2,11 +2,11 @@
 
 ![CI](https://github.com/FelipePoliszuk/dolargentina/actions/workflows/ci.yml/badge.svg)
 
-Cotizaciones del dólar en Argentina (oficial, blue, MEP, CCL, tarjeta, mayorista y cripto) y de otras monedas (euro, real, peso uruguayo, peso chileno, libra esterlina y zloty polaco). Tiene tres calculadoras: una pasa de una moneda a otra, otra pasa pesos de una fecha a los de hoy, y la tercera compara cuánto habría rendido un plazo fijo o el dólar. También tiene gráficos con el historial del dólar, la inflación y el riesgo país, sombreados según quién gobernaba, y una página para cada dólar que explica qué es y quién lo puede comprar. Está publicada en https://dolargentina.vercel.app.
+Cotizaciones del dólar en Argentina (oficial, blue, MEP, CCL, tarjeta, mayorista y cripto) y de otras monedas (euro, real, peso uruguayo, peso chileno, libra esterlina y zloty polaco). Tiene tres calculadoras: una pasa de una moneda a otra, otra pasa pesos de una fecha a los de hoy, y la tercera compara cuánto habría rendido un plazo fijo o el dólar. También tiene gráficos con el historial del dólar, la inflación y el riesgo país, sombreados según quién gobernaba, y una página para cada dólar que explica qué es y quién lo puede comprar. Y puede avisar con una notificación cuando un dólar llega a un precio, aunque la página esté cerrada. Está publicada en https://dolargentina.vercel.app.
 
 ![Página principal de Dolargentina: el dólar blue a $ 1.705,00 con un gráfico del último año, y los precios de los otros seis dólares](docs/screenshot.png)
 
-Es un sitio estático hecho con Astro, TypeScript y Tailwind CSS. El navegador pide los datos a [DolarAPI](https://dolarapi.com), una API pública que no necesita clave, y los vuelve a pedir cada minuto mientras la pestaña está a la vista. La libra y el zloty, que DolarAPI no tiene, se calculan con el cambio del Banco Central Europeo que publica [Frankfurter](https://frankfurter.dev), también sin clave. El historial del dólar, la tasa de los plazos fijos, la inflación y el riesgo país son de [ArgentinaDatos](https://argentinadatos.com).
+Está hecho con Astro, TypeScript y Tailwind CSS. Las páginas son estáticas, y solo las alertas usan un servidor. El navegador pide los datos a [DolarAPI](https://dolarapi.com), una API pública que no necesita clave, y los vuelve a pedir cada minuto mientras la pestaña está a la vista. La libra y el zloty, que DolarAPI no tiene, se calculan con el cambio del Banco Central Europeo que publica [Frankfurter](https://frankfurter.dev), también sin clave. El historial del dólar, la tasa de los plazos fijos, la inflación y el riesgo país son de [ArgentinaDatos](https://argentinadatos.com).
 
 ## Cómo funciona
 
@@ -18,12 +18,39 @@ Es un sitio estático hecho con Astro, TypeScript y Tailwind CSS. El navegador p
 
 ## Páginas de cada dólar
 
-![Página del dólar CCL: su precio, un gráfico del último año, qué es, quién lo puede comprar y en qué se diferencia del MEP](docs/dolar.png)
+![Página del dólar CCL: su precio, un gráfico del último año, el formulario para crear una alerta, qué es y quién lo puede comprar](docs/dolar.png)
 
 - Cada tarjeta del inicio lleva a la página de ese dólar, por ejemplo [/dolar-mep](https://dolargentina.vercel.app/dolar-mep). Las siete salen de una sola plantilla, `src/pages/[dollar].astro`.
 - El gráfico muestra un año, cinco o todo el historial, que según el dólar empieza entre 2011 y 2023.
 - Los textos están en `src/data/guides.ts`. Las reglas se verificaron en las normas del Banco Central, la CNV y ARCA, y cada página tiene los enlaces y la fecha de esa revisión. Como cambian seguido, hay que volver a leerlas antes de tocar un texto.
 - Cada página tiene su título y su descripción para los buscadores, y todas están en `/sitemap.xml`.
+
+## Alertas de precio
+
+En la página de cada dólar se escribe un precio y llega una notificación cuando la venta sube o baja hasta ahí. No hace falta tener la página abierta.
+
+1. Al crear la primera alerta, el navegador pide permiso y da una dirección para mandarle notificaciones (Web Push). La página se la manda al servidor junto con la alerta, y el servidor contesta con una notificación de prueba.
+2. El servidor guarda la alerta en Postgres con esa dirección, y nada más: ni nombre, ni mail, ni cuenta.
+3. Cada 15 minutos, una tarea programada de Vercel pide los precios a DolarAPI, busca las alertas que llegaron y manda cada aviso por el servicio del navegador, cifrado. La tarea puede arrancar hasta 15 minutos tarde, así que un aviso puede demorar media hora.
+4. El navegador despierta a `public/sw.js`, que muestra la notificación. Al tocarla se abre la página de ese dólar.
+
+Algunas decisiones:
+
+- Cada alerta avisa una vez y se borra. Si el envío falla, queda para la próxima revisión. Si el navegador ya no existe, se borran todas las suyas.
+- Un precio de venta a más de un 8% del de compra no dispara alertas. DolarAPI a veces publica uno equivocado en los feriados: el 24 de diciembre de 2026 el MEP figuró a $ 1.928,80, un 16% más que el día anterior.
+- La dirección que da el navegador es un secreto que solo él conoce, así que también sirve para saber de quién es cada alerta. Viaja en el cuerpo de los pedidos y no en la URL, para que no quede en los registros.
+- El servidor solo manda notificaciones a los servicios de los navegadores conocidos, y guarda hasta 10 alertas por navegador.
+- En el iPhone y el iPad, Safari solo permite notificaciones si la página se agregó a la pantalla de inicio. La página lo explica.
+
+Para probarlas en la computadora hacen falta las claves de las notificaciones. Con `npm run dev` las alertas se guardan en la carpeta `.data/`, sin instalar una base de datos:
+
+```bash
+cp .env.example .env
+npx web-push generate-vapid-keys   # copiar las dos claves en .env
+npm run dev
+```
+
+Después de crear una alerta, abrir `http://localhost:4321/api/check-alerts?oficial=1700` revisa los precios como si el dólar oficial estuviera a $ 1.700. Funciona solo con el servidor local.
 
 ## Calculadoras
 
@@ -93,6 +120,7 @@ Los tests de la página necesitan los navegadores de Playwright, que se bajan un
 ## Tests
 
 - Los de `src/lib` prueban las cuentas y la lectura de los datos, sin navegador.
+- Los de `src/server` prueban las alertas con un Postgres de verdad que corre en memoria, y con envíos inventados.
 - Los de `e2e/` abren el sitio compilado en Chromium, Firefox y WebKit, el motor de Safari, y lo usan como una persona: escriben montos, eligen fechas, recorren los gráficos con el teclado y el mouse, recargan y reintentan cuando falla una fuente.
 - Usan respuestas inventadas y un reloj fijo, así que no dependen de las fuentes ni del día. Si la página tiene un error o hace un pedido que no se espera, el test falla.
 
@@ -100,10 +128,11 @@ Los tests de la página necesitan los navegadores de Playwright, que se bajan un
 
 ```
 e2e/                   tests de la página con Playwright y las respuestas que usan
-public/                favicon, ícono para iOS, imagen de vista previa para redes y
-                       robots.txt
+public/                favicon, íconos, imagen de vista previa para redes, robots.txt
+                       y sw.js, que muestra las notificaciones
 src/
-  components/          Header (con las pestañas), Main, Footer, las cotizaciones
+  components/          Header (con las pestañas), Main, Footer, PriceAlert (el
+                       formulario de las alertas), las cotizaciones
                        (FeaturedRate, el dólar en grande con su gráfico, RateCard y
                        DollarNav, la lista para pasar de un dólar a otro), las tres
                        calculadoras (CurrencyCalculator, InflationCalculator e
@@ -120,17 +149,21 @@ src/
                        que aplica el tema antes de pintar
   lib/                 lógica sin DOM y sus tests: pedidos a DolarAPI, Frankfurter y
                        ArgentinaDatos, conversión, ajuste por inflación, inversiones,
-                       enlaces de las calculadoras, formato y geometría de los
-                       gráficos
-  pages/               página principal, la de cada dólar, 404 y mapa del sitio
+                       enlaces de las calculadoras, reglas de las alertas, formato
+                       y geometría de los gráficos
+  pages/               página principal, la de cada dólar, 404, mapa del sitio y, en
+                       api/, lo que contesta el servidor
   scripts/             código del navegador: actualización, pestañas, calculadoras y
                        gráficos
+  server/              alertas: base de datos, revisión de los precios y envío
   styles/global.css    colores del sitio y de los gráficos, en claro y en oscuro
 ```
 
 ## Publicación
 
-Vercel publica `dist/` como sitio estático en cada push a `master`. GitHub Actions corre los tests, el chequeo de tipos y el build en cada push a `master` y en cada pull request, y prueba la página en los tres navegadores.
+Vercel publica el sitio en cada push a `master`: las páginas como archivos estáticos y `src/pages/api` como una función. La tarea que revisa los precios está en `vercel.json`. Las alertas necesitan una base de datos de Neon y los valores de `.env.example` como variables de entorno del proyecto; sin `PUBLIC_VAPID_KEY`, el sitio se publica sin ellas.
+
+GitHub Actions corre los tests, el chequeo de tipos y el build en cada push a `master` y en cada pull request, y prueba la página en los tres navegadores.
 
 ## Notas
 

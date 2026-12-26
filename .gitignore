@@ -1,5 +1,9 @@
 # build output
 dist/
+.vercel/
+
+# alerts of npm run dev
+.data/
 
 # browser tests
 playwright-report/

@@ -5,9 +5,11 @@ import {
   DOLLAR_HISTORY_URL,
   MONTHLY_INFLATION_URL,
   YEARLY_INFLATION_URL,
+  dollarPricesUrl,
   fetchCountryRisk,
   fetchDepositRates,
   fetchDollarHistory,
+  fetchDollarPrices,
   fetchMonthlyInflation,
   fetchPriceIndex,
   fetchYearlyInflation,
@@ -16,6 +18,7 @@ import {
   parseMonthlyInflation,
   parseSeries,
   parseYearlyInflation,
+  withQuote,
 } from "./history";
 import { monthOf } from "./chart";
 import { lastMonth } from "./price-index";
@@ -162,6 +165,39 @@ describe("lastDay", () => {
   });
 });
 
+describe("withQuote", () => {
+  const points = [
+    { time: Date.UTC(2026, 11, 22), value: 1700 },
+    { time: Date.UTC(2026, 11, 23), value: 1705 },
+  ];
+  const quote = (updatedAt: string | null, sell: number | null = 1720) => ({
+    buy: 1690,
+    sell,
+    updatedAt: updatedAt === null ? null : new Date(updatedAt),
+  });
+
+  it("adds the price of a new day", () => {
+    expect(withQuote(points, quote("2026-12-24T15:00:00Z"))).toEqual([
+      ...points,
+      { time: Date.UTC(2026, 11, 24), value: 1720 },
+    ]);
+  });
+
+  it("takes the place of the price of the same day in Buenos Aires", () => {
+    // Already December 24 in UTC, but not there.
+    expect(withQuote(points, quote("2026-12-24T02:59:00Z"))).toEqual([
+      points[0],
+      { time: Date.UTC(2026, 11, 23), value: 1720 },
+    ]);
+  });
+
+  it("leaves the series as it is when the quote is older or incomplete", () => {
+    for (const old of [quote("2026-12-22T15:00:00Z"), quote(null), quote("2026-12-24T15:00:00Z", null), undefined]) {
+      expect(withQuote(points, old)).toEqual(points);
+    }
+  });
+});
+
 describe("fetching the series", () => {
   /** Answers each request with the next body, or fails if it is an error. */
   const server = (...bodies: unknown[]) => {
@@ -223,6 +259,20 @@ describe("fetching the series", () => {
     const after = server(blue("2026-12-23"), blue("2026-12-24"));
     await fetchDollarHistory({ fetchFn: after.fetchFn });
     expect(after.requests).toHaveLength(2);
+  });
+
+  it("asks for the prices of a single dollar type", async () => {
+    const { fetchFn, requests } = server(blue("2026-12-20"), blue("2026-12-23"));
+    expect(await fetchDollarPrices("blue", { fetchFn })).toMatchObject([{ time: Date.UTC(2026, 11, 23) }]);
+    expect(requests).toEqual([
+      { url: dollarPricesUrl("blue"), cache: "force-cache" },
+      { url: dollarPricesUrl("blue"), cache: "default" },
+    ]);
+  });
+
+  it("fails when the answer has another dollar type", async () => {
+    const { fetchFn } = server(blue("2026-12-23"));
+    await expect(fetchDollarPrices("oficial", { fetchFn })).rejects.toThrow('"oficial"');
   });
 
   it.each([

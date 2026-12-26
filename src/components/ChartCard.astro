@@ -23,7 +23,7 @@ interface Props {
 const { id, title, ranges, range, cursor, logNote, allNote } = Astro.props;
 ---
 
-<section id={id} aria-labelledby={`${id}-title`} class="rounded-xl bg-white p-4 shadow-sm sm:p-6 dark:bg-gray-800">
+<section id={id} aria-labelledby={`${id}-title`} class="rounded-2xl bg-white p-4 sm:p-6 dark:bg-gray-800">
   <h2 id={`${id}-title`} class="text-xl font-bold">{title}</h2>
   <p class="mt-1 text-pretty text-gray-600 dark:text-gray-300"><slot name="intro" /></p>
 

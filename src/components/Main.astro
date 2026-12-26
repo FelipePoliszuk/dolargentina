@@ -1,39 +1,31 @@
 ---
 import Calculator from "./Calculator.astro";
 import DollarChart from "./DollarChart.astro";
+import FeaturedRate from "./FeaturedRate.astro";
 import InflationChart from "./InflationChart.astro";
 import MonthlyInflationChart from "./MonthlyInflationChart.astro";
+import PanelTitle from "./PanelTitle.astro";
 import RateCard from "./RateCard.astro";
 import RiskChart from "./RiskChart.astro";
 import { CURRENCIES, DOLLAR_RATES, ECB_CURRENCIES, quoteKey } from "../data/rates";
 
-// Each tab controls the panel with the same id: tab-dolar shows panel-dolar.
-const tabs = [
-  { id: "dolar", label: "Dólar" },
-  { id: "monedas", label: "Otras monedas" },
-  { id: "calculadora", label: "Calculadora" },
-  { id: "graficos", label: "Gráficos" },
-];
+// The first one gets a big card, and the other six fill rows of two or three.
+const featured = DOLLAR_RATES.find(({ id }) => id === "blue")!;
+const others = DOLLAR_RATES.filter((rate) => rate !== featured);
 
-const tabButton =
-  "flex-auto cursor-pointer rounded-lg px-2 py-2 text-sm font-medium transition-colors sm:flex-none sm:px-4 aria-[selected=false]:hover:bg-gray-100 dark:aria-[selected=false]:hover:bg-gray-700 aria-selected:bg-gray-900 aria-selected:text-white dark:aria-selected:bg-gray-100 dark:aria-selected:text-gray-900";
 const panel = "p-4";
-const grid = "grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3";
+// Phones show the rates as a list, with the prices in columns.
+const grid =
+  "grid grid-cols-[1fr_auto_auto] gap-x-3 max-sm:divide-y max-sm:divide-gray-200 max-sm:rounded-2xl max-sm:bg-white sm:grid-cols-2 sm:gap-4 lg:grid-cols-3 max-sm:dark:divide-gray-700 max-sm:dark:bg-gray-800";
+const refresh = "Se vuelven a consultar cada minuto";
 ---
 
-<main class="container mx-auto flex-1 pt-6">
-  <div class="mx-4 mb-5">
-    <h1 class="text-2xl font-bold text-balance md:text-3xl">Cotizaciones del dólar hoy</h1>
-    <p class="mt-1 text-pretty text-gray-600 dark:text-gray-300">
-      Compra y venta en pesos argentinos. Se vuelven a consultar cada minuto.
-    </p>
-  </div>
-
+<main class="container mx-auto flex-1 pt-1 sm:pt-2">
   <div
     id="rates-status"
     role="alert"
     hidden
-    class="mx-4 mb-4 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-amber-900 dark:border-amber-700 dark:bg-amber-950 dark:text-amber-100"
+    class="mx-4 mt-3 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-300 bg-amber-50 px-4 py-3 text-amber-900 dark:border-amber-700 dark:bg-amber-950 dark:text-amber-100"
   >
     <p id="rates-status-text"></p>
     <button
@@ -45,31 +37,15 @@ const grid = "grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3";
     </button>
   </div>
 
-  <div
-    role="tablist"
-    aria-label="Secciones"
-    class="mx-4 grid grid-cols-2 gap-1 rounded-xl bg-white p-1 shadow-sm min-[24rem]:flex sm:inline-flex dark:bg-gray-800"
-  >
-    {
-      tabs.map(({ id, label }, index) => (
-        <button
-          type="button"
-          role="tab"
-          id={`tab-${id}`}
-          aria-controls={`panel-${id}`}
-          aria-selected={index === 0 ? "true" : "false"}
-          tabindex={index === 0 ? "0" : "-1"}
-          class={tabButton}
-        >
-          {label}
-        </button>
-      ))
-    }
-  </div>
-
-  <div id="panel-dolar" role="tabpanel" aria-labelledby="tab-dolar" tabindex="0" class={panel}>
-    <div class={grid}>
-      {DOLLAR_RATES.map(({ id, name }) => <RateCard title={name} quote={quoteKey("dollar", id)} />)}
+  <div id="panel-dolar" role="tabpanel" aria-labelledby="tab-dolar" tabindex="0" class={`@container ${panel}`}>
+    <PanelTitle note={refresh}>Cotizaciones del dólar hoy</PanelTitle>
+    <FeaturedRate id={featured.id} title={featured.name} />
+    <div class={`mt-4 ${grid}`}>
+      {
+        others.map(({ id, name }) => (
+          <RateCard title={name} quote={quoteKey("dollar", id)} color={`var(--dollar-${id})`} />
+        ))
+      }
     </div>
   </div>
 
@@ -79,8 +55,9 @@ const grid = "grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3";
     aria-labelledby="tab-monedas"
     tabindex="0"
     hidden
-    class={panel}
+    class={`@container ${panel}`}
   >
+    <PanelTitle note={refresh}>Otras monedas en pesos</PanelTitle>
     <div class={grid}>
       {
         CURRENCIES.map(({ id, name, decimals }) => (
@@ -101,6 +78,7 @@ const grid = "grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3";
   </div>
 
   <div id="panel-calculadora" role="tabpanel" aria-labelledby="tab-calculadora" hidden class={panel}>
+    <PanelTitle>Calculadoras</PanelTitle>
     <Calculator />
   </div>
 
@@ -111,6 +89,7 @@ const grid = "grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3";
     hidden
     class:list={[panel, "space-y-4"]}
   >
+    <PanelTitle>Historial del dólar, inflación y riesgo país</PanelTitle>
     <DollarChart />
     <MonthlyInflationChart />
     <InflationChart />

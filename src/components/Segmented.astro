@@ -19,7 +19,7 @@ const { name, legend, options, value: first, ...attributes } = Astro.props;
   <legend class="sr-only">{legend}</legend>
   {
     options.map(({ value, label, short }) => (
-      <label class="relative cursor-pointer rounded-lg px-2.5 py-1.5 text-sm font-medium transition-colors not-has-checked:hover:bg-gray-200 has-checked:bg-gray-900 has-checked:text-white has-focus-visible:outline-2 has-focus-visible:outline-offset-2 sm:px-3 dark:not-has-checked:hover:bg-gray-600 dark:has-checked:bg-gray-100 dark:has-checked:text-gray-900">
+      <label class="relative cursor-pointer rounded-lg px-2.5 py-1.5 text-sm font-medium transition-colors not-has-checked:hover:bg-gray-200 has-checked:bg-celeste has-checked:text-gray-900 has-checked:ring-1 has-checked:ring-celeste-deep has-focus-visible:outline-2 has-focus-visible:outline-offset-2 sm:px-3 dark:not-has-checked:hover:bg-gray-600 dark:has-checked:ring-0">
         <input type="radio" name={name} value={value} checked={value === first} class="sr-only" {...attributes} />
         {short && (
           <span class="sm:hidden" aria-hidden="true">

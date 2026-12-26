@@ -25,7 +25,7 @@ export function setupRiskChart() {
       return value === undefined ? "Sin datos" : `${formatNumber(value)} puntos`;
     };
     return drawLines(view, {
-      lines: [{ color: "currentColor", points: pointsBetween(points, start, end) }],
+      lines: [{ color: "var(--accent)", points: pointsBetween(points, start, end) }],
       start,
       end,
       format: formatNumber,

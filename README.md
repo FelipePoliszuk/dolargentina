@@ -4,7 +4,7 @@
 
 Cotizaciones del dólar en Argentina (oficial, blue, MEP, CCL, tarjeta, mayorista y cripto) y de otras monedas (euro, real, peso uruguayo, peso chileno, libra esterlina y zloty polaco). Tiene tres calculadoras: una pasa de una moneda a otra, otra pasa pesos de una fecha a los de hoy, y la tercera compara cuánto habría rendido un plazo fijo o el dólar. También tiene gráficos con el historial del dólar, la inflación y el riesgo país, sombreados según quién gobernaba. Está publicada en https://dolargentina.vercel.app.
 
-![Página principal de Dolargentina con las cotizaciones del dólar](docs/screenshot.png)
+![Página principal de Dolargentina: el dólar blue a $ 1.705,00 con un gráfico del último año, y los precios de los otros seis dólares](docs/screenshot.png)
 
 Es un sitio estático hecho con Astro, TypeScript y Tailwind CSS. El navegador pide los datos a [DolarAPI](https://dolarapi.com), una API pública que no necesita clave, y los vuelve a pedir cada minuto mientras la pestaña está a la vista. La libra y el zloty, que DolarAPI no tiene, se calculan con el cambio del Banco Central Europeo que publica [Frankfurter](https://frankfurter.dev), también sin clave. El historial del dólar, la tasa de los plazos fijos, la inflación y el riesgo país son de [ArgentinaDatos](https://argentinadatos.com).
 
@@ -13,7 +13,8 @@ Es un sitio estático hecho con Astro, TypeScript y Tailwind CSS. El navegador p
 1. Astro genera la página con las tarjetas listas y un esqueleto de carga en lugar de cada precio.
 2. Al abrirla, el navegador pide en paralelo `/v1/dolares` y `/v1/cotizaciones` a DolarAPI y el cambio de la libra y el zloty a Frankfurter, con un límite de 10 segundos por pedido.
 3. Las respuestas se validan y se convierten en cotizaciones. Si falla un pedido, lo que llegó de los otros se muestra igual. Si falla una actualización, quedan los últimos datos y aparece un aviso con un botón para reintentar.
-4. Los precios se muestran con el formato de Argentina ("$ 1.645,00") y con la hora en que DolarAPI actualizó cada cotización, en horario de Buenos Aires.
+4. El dólar blue va primero, con un gráfico del último año que termina en el precio de ese momento. Si el gráfico no carga, el precio se ve igual, y se vuelve a intentar con la próxima actualización.
+5. Los precios se muestran con el formato de Argentina ("$ 1.645,00") y con la hora en que DolarAPI actualizó cada cotización, en horario de Buenos Aires.
 
 ## Calculadoras
 
@@ -54,7 +55,7 @@ Las tres guardan la cuenta en la dirección de la página, por ejemplo [100 euro
 - Presidentes: el fondo de cada gráfico cambia de color según quién gobernaba, con los nombres arriba y en una lista. Se puede sacar.
 - Todos tienen períodos para elegir y una tabla con los mismos datos, y se recorren con el mouse, con el dedo o con las flechas del teclado. Los que comparan épocas con valores muy distintos tienen una escala logarítmica.
 - Están dibujados en SVG, sin librería de gráficos. Los cálculos (escalas, marcas de los ejes y líneas) están en `src/lib/chart.ts`, con sus tests.
-- Los datos, unos 240 KB, se piden recién al abrir la pestaña. El navegador guarda una copia y la usa hasta que haya un día o un mes nuevo, porque [ArgentinaDatos pide](https://argentinadatos.com/docs/uso) no repetir el mismo pedido más que cada unas horas.
+- Los datos, unos 240 KB, se piden recién al abrir la pestaña. Para el gráfico del inicio alcanza con el historial del blue, que son 25 KB. El navegador guarda una copia y la usa hasta que haya un día o un mes nuevo, porque [ArgentinaDatos pide](https://argentinadatos.com/docs/uso) no repetir el mismo pedido más que cada unas horas.
 
 ## Requisitos
 
@@ -92,8 +93,9 @@ Los tests de la página necesitan los navegadores de Playwright, que se bajan un
 e2e/                   tests de la página con Playwright y las respuestas que usan
 public/                favicon, ícono para iOS e imagen de vista previa para redes
 src/
-  components/          Header, Main (pestañas), RateCard, Footer, las tres calculadoras
-                       (CurrencyCalculator, InflationCalculator e
+  components/          Header (con las pestañas), Main, Footer, las cotizaciones
+                       (FeaturedRate, el dólar que va primero, y RateCard), las tres
+                       calculadoras (CurrencyCalculator, InflationCalculator e
                        InvestmentCalculator), los cuatro gráficos (DollarChart,
                        MonthlyInflationChart, InflationChart y RiskChart) y las
                        piezas que comparten, como ChartPlot, Segmented y CopyLink
@@ -111,6 +113,7 @@ src/
   pages/               página principal y 404
   scripts/             código del navegador: actualización, pestañas, calculadoras y
                        gráficos
+  styles/global.css    colores del sitio y de los gráficos, en claro y en oscuro
 ```
 
 ## Publicación
@@ -127,6 +130,7 @@ Vercel publica `dist/` como sitio estático en cada push a `master`. GitHub Acti
 - Para ajustar un precio se lo multiplica por lo que subieron los precios desde ese día hasta el último mes con inflación publicada. La inflación compara el promedio de un mes con el del anterior, así que el nivel de cada mes se ubica en su mitad y entre uno y otro sube a ritmo parejo. Con un solo nivel para todo el mes, el gráfico tendría un salto cada día 1.
 - El riesgo país tiene dos caídas que no son del mercado: el 13 de junio de 2005, de 6.606 a 794 puntos, y el 10 de septiembre de 2020, de 2.120 a 1.101. En esas fechas el índice dejó de medir los bonos viejos y pasó a medir los del canje de deuda.
 - El comparador llega hasta 2011 porque ahí empieza el historial del dólar. En esos años el blue figura redondeado a pesos enteros, así que su resultado puede variar: con un precio de $ 4, hasta un 13%. La página lo avisa.
+- El celeste y el amarillo son los de la bandera, y los grises tienen algo de ese celeste.
 - El color de cada gobierno sirve para distinguirlo de los vecinos. Los de facto comparten el gris y el nombre "Dictadura", y los gobiernos que duraron días van juntos.
 - La pestaña elegida y la cuenta de la calculadora quedan en la URL (`#monedas`, `#calculadora?monto=100&de=EUR&a=ARS`, `#graficos`), así que se puede compartir un link a cualquiera.
 - La tipografía Onest se sirve desde el propio sitio con `@fontsource-variable/onest`, sin pedidos a Google Fonts.

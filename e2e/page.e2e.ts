@@ -18,6 +18,20 @@ test("moves between tabs with the keyboard and keeps the tab in the URL", async 
   await expect(page.getByRole("tabpanel", { name: "Gráficos" })).toBeVisible();
 });
 
+test("gives each tab its own title", async ({ page }) => {
+  const titles = [
+    "Cotizaciones del dólar hoy",
+    "Otras monedas en pesos",
+    "Calculadoras",
+    "Historial del dólar, inflación y riesgo país",
+  ];
+  await page.goto("/");
+  for (const [i, title] of titles.entries()) {
+    await page.getByRole("tab", { name: TABS[i], exact: true }).click();
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(title);
+  }
+});
+
 test("starts with the theme of the system and remembers the chosen one", async ({ page }) => {
   await page.emulateMedia({ colorScheme: "dark" });
   await page.goto("/");

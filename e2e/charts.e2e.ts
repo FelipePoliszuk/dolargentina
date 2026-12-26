@@ -97,12 +97,12 @@ test("shows no government in the months to come", async ({ page }) => {
 test("puts what people look for the most first", async ({ page }) => {
   await expect(page.locator("#panel-graficos").getByRole("heading", { level: 2 })).toHaveText([
     "Historial del dólar",
-    "Inflación mes a mes",
     "Inflación año por año",
     "Riesgo país",
     "Reservas del Banco Central",
     "PBI: cuánto creció la economía",
     "Superávit y déficit del Estado",
+    "Inflación mes a mes",
     "Inflación esperada y la que fue",
   ]);
 });

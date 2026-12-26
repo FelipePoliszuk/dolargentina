@@ -85,12 +85,12 @@ Las tres guardan la cuenta en la dirección de la página, por ejemplo [100 euro
 
 - Historial del dólar: el precio de venta de cada día de ocho tipos de dólar. El oficial, el blue y el mayorista empiezan en 2011, y los demás, cuando aparecen en la fuente. Cada uno se puede sacar del gráfico y volver a poner.
 - Dólar ajustado por inflación: una opción del historial que pasa los precios viejos a pesos de hoy. El blue del 23 de octubre de 2020, que estaba a $ 195, equivale a unos $ 6.975 de noviembre de 2026.
-- Inflación mes a mes: cuánto subieron los precios en cada uno de los últimos 1, 2, 5 o 10 años.
-- Inflación año por año: lo mismo para cada año desde 1944. El año en curso muestra los últimos 12 meses publicados.
+- Inflación año por año: cuánto subieron los precios cada año desde 1944. El año en curso muestra los últimos 12 meses publicados.
 - Riesgo país: el índice de J.P. Morgan desde 1999. Cada 100 puntos son un punto porcentual más de interés por año que los bonos de Estados Unidos.
 - Reservas del Banco Central: las brutas de cada día hábil desde 1996, en millones de dólares, y cuánto cambiaron en un año.
 - PBI: cuánto creció o cayó la economía cada año desde 1994, sin contar la suba de los precios, y desde 2004 también su tamaño en dólares, en total y por habitante. El año en curso compara los trimestres publicados con los mismos del año anterior.
 - Superávit y déficit del Estado: si al Estado nacional le sobró o le faltó plata cada año desde 1993, después de pagar los intereses de la deuda y antes de pagarlos, en porcentaje del PBI. Un préstamo no cuenta como ingreso, así que acá no se ve como en las reservas.
+- Inflación mes a mes: lo mismo para cada mes de los últimos 1, 2, 5 o 10 años.
 - Inflación esperada y la que fue: lo que bancos y consultoras le contestaron cada mes al Banco Central sobre los 12 meses siguientes, desde 2016, al lado de lo que después pasó. De los 114 pronósticos que se podían comparar en diciembre de 2026, 88 se quedaron cortos. La línea de lo esperado sigue un año más que la otra.
 - Presidentes: el fondo de cada gráfico cambia de color según quién gobernaba, con los nombres arriba y en una lista. Se puede sacar.
 - Todos tienen períodos para elegir y una tabla con los mismos datos, y se recorren con el mouse, con el dedo o con las flechas del teclado. Los que comparan épocas con valores muy distintos tienen una escala logarítmica.
@@ -143,8 +143,8 @@ src/
                        DollarNav, la lista para pasar de un dólar a otro), las tres
                        calculadoras (CurrencyCalculator, InflationCalculator e
                        InvestmentCalculator), los ocho gráficos (DollarChart,
-                       MonthlyInflationChart, InflationChart, RiskChart,
-                       ReservesChart, GdpChart, BudgetChart y
+                       InflationChart, RiskChart, ReservesChart, GdpChart,
+                       BudgetChart, MonthlyInflationChart y
                        ExpectedInflationChart) y las piezas que comparten, como
                        ChartPlot, Segmented y CopyLink
   data/rates.ts        lista única de dólares y monedas: de ahí salen las tarjetas,

@@ -1,6 +1,7 @@
 // The page of a dollar only needs the prices of the dollars.
 
 import { dollarsFailureMessage, fetchDollars, type Rates } from "../lib/rates";
+import { checkMemory } from "./check-memory";
 import { setupFeaturedChart } from "./featured-chart";
 import { setupPriceAlert } from "./price-alert";
 import { renderQuotes, renderStatus } from "./quotes";
@@ -14,7 +15,7 @@ const rates: Rates = { dollars: new Map(), currencies: new Map(), ecb: null };
 keepFresh(async () => {
   let message: string | null = null;
   try {
-    rates.dollars = await fetchDollars();
+    rates.dollars = await fetchDollars(fetch, checkMemory);
   } catch (reason) {
     console.error("No se pudieron obtener las cotizaciones:", reason);
     message = dollarsFailureMessage(rates);

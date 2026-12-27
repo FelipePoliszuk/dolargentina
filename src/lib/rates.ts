@@ -30,6 +30,12 @@ export interface Check {
   lastClose: number | null;
 }
 
+/** Keeps the last answer of the second source, for when it does not answer. */
+export interface Memory {
+  read(): unknown;
+  write(answer: unknown): void;
+}
+
 /** ECB reference rates: how many units of each currency one US dollar buys. */
 export interface EcbRates {
   /** Business day the ECB published the rates, as "2026-12-04". */
@@ -113,6 +119,16 @@ const ratio = (a: number, b: number) => Math.max(a / b, b / a);
 export const areClose = (a: number, b: number): boolean => a > 0 && b > 0 && ratio(a, b) <= 1.08;
 
 /**
+ * Whether the prices of a dollar show on their own that one is wrong. The
+ * MEP dollar costs almost what it pays: since 2018 they were only far apart
+ * from December 24, 2026, when DolarAPI had it 16% too high for days. This
+ * does not work for the others: the ones of the CCL were far apart in
+ * October 2023, and right.
+ */
+export const isWrong = (id: string, { buy, sell }: Omit<Quote, "updatedAt">): boolean =>
+  id === "bolsa" && buy !== null && sell !== null && !areClose(buy, sell);
+
+/**
  * Chooses the quote of a dollar between DolarAPI and the second source. It
  * is the first one, unless it is missing or wrong. From December 24, 2026
  * it had the MEP dollar at $ 1.928,80 for days, and it was at $ 1.664,79.
@@ -151,11 +167,16 @@ function lastMove(id: string, checks: ReadonlyMap<string, Check>): Date | null {
   return id === "blue" && lastClose ? latest([lastClose, changedAt(id)]) : null;
 }
 
-/** The quote of each dollar after the check. Without a market, it has the date of the last close. */
+/**
+ * The quote of each dollar after the check. A wrong one is left out if the
+ * second source cannot replace it. Without a market, a quote has the date of
+ * the last close.
+ */
 export function checkDollars(dollars: QuoteMap, checks: ReadonlyMap<string, Check>): QuoteMap {
-  const quotes = new Map(dollars);
+  const quotes: QuoteMap = new Map();
   for (const { id } of DOLLAR_RATES) {
-    const quote = pickQuote(dollars.get(id), checks.get(id));
+    const first = dollars.get(id);
+    const quote = pickQuote(first && isWrong(id, first) ? undefined : first, checks.get(id));
     if (!quote) continue;
     const movedAt = lastMove(id, checks);
     const isOlder = movedAt && quote.updatedAt && movedAt < quote.updatedAt;
@@ -214,8 +235,8 @@ export const latestUpdate = ({ dollars, currencies }: Rates): Date | null =>
 
 /** Requests that take longer than this are aborted. */
 export const TIMEOUT_MS = 10_000;
-/** The check gets less time, because the prices wait for it. */
-const CHECK_TIMEOUT_MS = 3_000;
+/** The prices wait this long for the check. */
+const CHECK_WAIT_MS = 3_000;
 
 export async function fetchJson(
   url: string,
@@ -242,16 +263,40 @@ export interface FetchResult {
 const valueOf = <T>(result: PromiseSettledResult<T>): T | null =>
   result.status === "fulfilled" ? result.value : null;
 
-/** The quotes of the dollars alone, checked. One source is enough: it throws if both fail. */
-export async function fetchDollars(fetchFn: typeof fetch = fetch): Promise<QuoteMap> {
+/** Asks the second source, and keeps its answer. */
+async function fetchChecks(fetchFn: typeof fetch, memory?: Memory): Promise<Map<string, Check>> {
+  const answer = await fetchJson(CHECK_URL, fetchFn);
+  const checks = parseChecks(answer, Date.now());
+  memory?.write(answer);
+  return checks;
+}
+
+/** What the last answer can still check: the prices that were confirmed in the last hour. */
+function rememberChecks(memory?: Memory): Map<string, Check> {
+  const answer = memory?.read();
+  return Array.isArray(answer) ? parseChecks(answer, Date.now()) : new Map();
+}
+
+/**
+ * The quotes of the dollars alone, checked. One source is enough: it throws
+ * if both fail. If the second one does not answer, its last answer checks
+ * the first one for an hour.
+ */
+export async function fetchDollars(fetchFn: typeof fetch = fetch, memory?: Memory): Promise<QuoteMap> {
+  // The answer can come after this, and it is kept for the next time.
+  const tooLate = new Promise<never>((_, reject) => {
+    setTimeout(() => reject(new Error("MonedAPI is taking too long")), CHECK_WAIT_MS);
+  });
   const [dollars, checks] = await Promise.allSettled([
     fetchJson(DOLLARS_URL, fetchFn).then((data) => parseQuotes(data, "casa")),
-    fetchJson(CHECK_URL, fetchFn, { signal: AbortSignal.timeout(CHECK_TIMEOUT_MS) }).then((data) =>
-      parseChecks(data, Date.now()),
-    ),
+    Promise.race([fetchChecks(fetchFn, memory), tooLate]),
   ]);
-  const quotes = checkDollars(valueOf(dollars) ?? new Map(), valueOf(checks) ?? new Map());
-  if (dollars.status === "rejected" && quotes.size === 0) throw dollars.reason;
+  if (dollars.status === "fulfilled") {
+    return checkDollars(dollars.value, valueOf(checks) ?? rememberChecks(memory));
+  }
+  // Prices that were kept are not the ones of now, so they do not count here.
+  const quotes = checkDollars(new Map(), valueOf(checks) ?? new Map());
+  if (quotes.size === 0) throw dollars.reason;
   return quotes;
 }
 
@@ -263,9 +308,9 @@ export async function fetchDollars(fetchFn: typeof fetch = fetch): Promise<Quote
  * The ECB publishes one rate per business day, and Frankfurter lets the
  * browser cache it for a day, so most refreshes do not reach its server.
  */
-export async function fetchRates(fetchFn: typeof fetch = fetch): Promise<FetchResult> {
+export async function fetchRates(fetchFn: typeof fetch = fetch, memory?: Memory): Promise<FetchResult> {
   const [dollars, currencies, ecb] = await Promise.allSettled([
-    fetchDollars(fetchFn),
+    fetchDollars(fetchFn, memory),
     fetchJson(CURRENCIES_URL, fetchFn).then((data) => parseQuotes(data, "moneda")),
     fetchJson(ECB_URL, fetchFn).then(parseEcbRates),
   ]);

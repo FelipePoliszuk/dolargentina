@@ -11,9 +11,9 @@ Está hecho con Astro, TypeScript y Tailwind CSS. Las páginas son estáticas, y
 ## Cómo funciona
 
 1. Astro genera las páginas con las tarjetas listas y un esqueleto de carga en lugar de cada precio.
-2. Al abrirla, el navegador pide en paralelo `/v1/dolares` y `/v1/cotizaciones` a DolarAPI, los mismos dólares a MonedAPI y el cambio de la libra y el zloty a Frankfurter. Cada pedido tiene un límite de 10 segundos, y el de MonedAPI, de 3, porque los precios lo esperan.
+2. Al abrirla, el navegador pide en paralelo `/v1/dolares` y `/v1/cotizaciones` a DolarAPI, los mismos dólares a MonedAPI y el cambio de la libra y el zloty a Frankfurter. Cada pedido tiene un límite de 10 segundos, pero los precios esperan a MonedAPI solo 3.
 3. Las respuestas se validan y se convierten en cotizaciones. Si falla un pedido, lo que llegó de los otros se muestra igual. Si falla una actualización, quedan los últimos datos y aparece un aviso con un botón para reintentar.
-4. Cada precio del dólar se compara con el de MonedAPI. Si difieren en más de un 8%, uno de los dos está mal, y se muestra el que esté más cerca del último cierre, que también da MonedAPI. Si una de las dos fuentes no responde, alcanza con la otra.
+4. Cada precio del dólar se compara con el de MonedAPI. Si difieren en más de un 8%, uno de los dos está mal, y se muestra el que esté más cerca del último cierre, que también da MonedAPI. Si una de las dos fuentes no responde, alcanza con la otra. La última respuesta de MonedAPI queda en el navegador y sirve para comparar durante una hora. Después, un MEP con la venta a más de un 8% de la compra dice "Sin datos": en la Bolsa son casi iguales, así que es un error.
 5. El dólar blue va primero, con un gráfico del último año que termina en el precio de ese momento. Si el gráfico no carga, el precio se ve igual, y se vuelve a intentar con la próxima actualización.
 6. Los precios se muestran con el formato de Argentina ("$ 1.645,00") y con la hora en que se actualizó cada cotización, en horario de Buenos Aires. En los días sin mercado, el blue, el MEP y el CCL llevan la del último cierre.
 
@@ -181,7 +181,7 @@ GitHub Actions corre los tests, el chequeo de tipos y el build en cada push a `m
 - El Banco Central Europeo publica un cambio por día hábil. Frankfurter deja guardarlo un día en la caché del navegador, así que casi todas las actualizaciones lo leen de ahí.
 - El tema claro u oscuro sigue al del sistema hasta que se elige uno con el botón, y queda guardado en el navegador.
 - Los precios se comparan por un caso real: desde el 24 de diciembre de 2026, DolarAPI mostró varios días el MEP a $ 1.928,80, cuando había cerrado a $ 1.664,79. La regla se probó con 3.648 precios de enero de 2024 a abril de 2026: cambió ocho, y los ocho estaban mal.
-- ArgentinaDatos guarda el precio de cada día de DolarAPI, también los equivocados. Por eso, al historial del MEP le faltan los días en que la venta está a más de un 8% de la compra, que en la Bolsa son casi iguales.
+- ArgentinaDatos guarda el precio de cada día de DolarAPI, también los equivocados. Por eso, al historial del MEP le faltan los días en que la venta está a más de un 8% de la compra.
 - El historial del mayorista es el de referencia del Banco Central. El de ArgentinaDatos repite a veces un precio viejo durante semanas: en diciembre de 2023 escondía una devaluación de 118%.
 - La inflación es la serie del Banco Central, con datos del INDEC. El INDEC [pide tomar con reservas](https://www.indec.gob.ar/uploads/informesdeprensa/EPH_cont_4trim16.pdf) las series que publicó entre 2007 y 2015. Si la inflación de esos años fue mayor, los precios ajustados de antes de 2016 tendrían que ser más altos.
 - Para ajustar un precio se lo multiplica por lo que subieron los precios desde ese día hasta el último mes con inflación publicada. La inflación compara el promedio de un mes con el del anterior, así que el nivel de cada mes se ubica en su mitad y entre uno y otro sube a ritmo parejo. Con un solo nivel para todo el mes, el gráfico tendría un salto cada día 1.

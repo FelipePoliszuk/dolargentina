@@ -1,5 +1,6 @@
 import { failureMessage, fetchRates, type Rates } from "../lib/rates";
 import { setupCalculator } from "./calculator";
+import { checkMemory } from "./check-memory";
 import { setupDailyCharts } from "./daily-charts";
 import { setupDollarChart } from "./dollar-chart";
 import { setupExpectedInflationChart } from "./expected-inflation-chart";
@@ -23,7 +24,7 @@ const calculator = setupCalculator(tabs);
 const rates: Rates = { dollars: new Map(), currencies: new Map(), ecb: null };
 
 keepFresh(async () => {
-  const result = await fetchRates();
+  const result = await fetchRates(fetch, checkMemory);
   if (result.dollars) rates.dollars = result.dollars;
   if (result.currencies) rates.currencies = result.currencies;
   if (result.ecb) rates.ecb = result.ecb;

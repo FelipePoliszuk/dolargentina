@@ -1,6 +1,7 @@
 import type { Page } from "@playwright/test";
 import { dollarPricesUrl } from "../src/lib/history";
 import { CHECK_URL, CURRENCIES_URL, DOLLARS_URL, ECB_URL } from "../src/lib/rates";
+import { NOW } from "./responses";
 import { expect, test } from "./site";
 
 /** The card of a dollar or a currency. */
@@ -19,9 +20,9 @@ test("shows both prices of each dollar, in the time of Argentina", async ({ page
   await expect(card(page, "Dólar blue")).toContainText("11:30");
 });
 
-test("does not show a wrong price of the first source", async ({ page }) => {
-  // As the MEP dollar of December 24, 2026: 16% over the last close.
-  await page.route(DOLLARS_URL, (route) =>
+/** The first source has a wrong MEP dollar, as the one of December 24, 2026: 16% over the last close. */
+const setWrongPrice = (page: Page) =>
+  page.route(DOLLARS_URL, (route) =>
     route.fulfill({
       json: [
         { casa: "bolsa", compra: 230, venta: 290 },
@@ -30,9 +31,31 @@ test("does not show a wrong price of the first source", async ({ page }) => {
       headers: { "access-control-allow-origin": "*" },
     }),
   );
+
+test("does not show a wrong price of the first source", async ({ page }) => {
+  await setWrongPrice(page);
   await page.goto("/");
   await expect(card(page, "Dólar MEP").getByRole("definition")).toHaveText(["$ 240,00", "$ 250,00"]);
   // A small difference is not an error.
+  await expect(card(page, "Dólar blue").getByRole("definition")).toHaveText(["$ 410,00", "$ 310,00"]);
+});
+
+test("remembers the second source for an hour, in every page", async ({ page, down }) => {
+  await setWrongPrice(page);
+  await page.goto("/");
+  await expect(card(page, "Dólar MEP")).toContainText("$ 250,00");
+
+  down.add(CHECK_URL);
+  await card(page, "Dólar MEP").getByRole("link").click();
+  const mep = page.getByRole("article").filter({ has: page.getByRole("heading", { level: 1 }) });
+  await expect(mep).toContainText("$ 250,00");
+
+  await page.clock.setFixedTime(NOW.getTime() + 61 * 60_000);
+  await page.reload();
+  await expect(mep).toContainText("Sin datos");
+  await expect(mep.getByRole("img", { name: /^Dólar MEP, último año: .* el más alto, \$\s250,00/ })).toBeVisible();
+  await page.goto("/");
+  await expect(card(page, "Dólar MEP").getByRole("definition")).toHaveText(["Sin datos", "Sin datos"]);
   await expect(card(page, "Dólar blue").getByRole("definition")).toHaveText(["$ 410,00", "$ 310,00"]);
 });
 

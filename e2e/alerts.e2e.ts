@@ -146,12 +146,13 @@ test("tries again while the notification service does not know the browser", asy
 });
 
 test("does not compare with a price that looks wrong", async ({ page }) => {
-  await setPrice(page, "bolsa", 1597, 1928.8);
+  // The ones of the CCL dollar on December 24, 2024.
+  await setPrice(page, "contadoconliqui", 1028.6, 1198.8);
   await setNotifications(page, "granted");
-  await page.goto("/dolar-mep#alertas");
+  await page.goto("/dolar-ccl#alertas");
   const price = page.getByRole("textbox", { name: "Precio de venta" });
   await expect(price).toHaveAccessibleDescription(/puede ser un error/);
-  await price.fill("1700");
+  await price.fill("1300");
   await expect(page.getByRole("button", { name: "Avisarme" })).toBeDisabled();
 });
 

@@ -48,8 +48,8 @@ export function planAlert(dollar: DollarType, target: number, current: number): 
 
 /**
  * Whether a price can set off an alert. A second source already checks the
- * prices, but it can fail: on December 24, 2026 DolarAPI had the MEP dollar
- * 16% higher than the day before, and 21% over what it paid.
+ * prices, but it can fail: on December 24, 2024 DolarAPI had the CCL dollar
+ * 17% over what it paid.
  */
 export const isReliable = ({ buy, sell }: Quote): boolean => buy !== null && sell !== null && areClose(buy, sell);
 

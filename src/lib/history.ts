@@ -3,7 +3,7 @@
 
 import { DAY, extendTo, monthOf, monthStart, type Month, type Point } from "./chart";
 import { chainInflation, type Inflation, type PriceIndex } from "./price-index";
-import { areClose, fetchJson, type Quote } from "./rates";
+import { fetchJson, isWrong, type Quote } from "./rates";
 import type { DollarType } from "../data/rates";
 
 export const DOLLAR_HISTORY_URL = "https://api.argentinadatos.com/v1/cotizaciones/dolares";
@@ -175,15 +175,13 @@ export function weekdaysAgo(count: number): number {
 }
 
 /**
- * Leaves out the days with a wrong price. The MEP dollar costs almost what
- * it pays. Both prices were only far apart from December 24, 2026, when the
- * source had it 16% too high for days. This does not work for the others:
- * the ones of the CCL were far apart in October 2023, and right.
+ * Leaves out the days with a wrong price. ArgentinaDatos keeps the ones of
+ * DolarAPI, the wrong ones too.
  *
  * It goes after fetchSeries(): a copy that ends in a wrong day is not old.
  */
 const withoutErrors = (id: string, points: DollarPoint[]): DollarPoint[] =>
-  id === "bolsa" ? points.filter(({ value, buy }) => buy === undefined || areClose(value, buy)) : points;
+  points.filter(({ value, buy = null }) => !isWrong(id, { buy, sell: value }));
 
 /** Every dollar type but the wholesale one. The price of each day is added when it ends. */
 export async function fetchDollarHistory(options: Options = {}): Promise<DollarHistory> {

@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   CHECK_URL,
   CURRENCIES_URL,
@@ -11,6 +11,7 @@ import {
   failureMessage,
   fetchDollars,
   fetchRates,
+  isWrong,
   latestUpdate,
   parseChecks,
   parseEcbRates,
@@ -19,6 +20,7 @@ import {
   quoteByKey,
   type Check,
   type FetchResult,
+  type Memory,
   type Quote,
   type QuoteMap,
   type Rates,
@@ -142,6 +144,19 @@ describe("areClose", () => {
   });
 });
 
+describe("isWrong", () => {
+  it("finds a price of the MEP dollar that is far from the other one", () => {
+    expect(isWrong("bolsa", { buy: 1597, sell: 1928.8 })).toBe(true);
+    expect(isWrong("bolsa", { buy: 1660, sell: 1665 })).toBe(false);
+    expect(isWrong("bolsa", { buy: null, sell: 1928.8 })).toBe(false);
+  });
+
+  it("does not know about the other dollars", () => {
+    // The real prices of the CCL dollar on September 29, 2023.
+    expect(isWrong("contadoconliqui", { buy: 692.94, sell: 813.37 })).toBe(false);
+  });
+});
+
 describe("pickQuote", () => {
   const quote = (buy: number | null, sell: number | null): Quote => ({ buy, sell, updatedAt: null });
   const check = (buy: number | null, sell: number | null, lastClose: number | null): Check => ({
@@ -236,7 +251,16 @@ describe("checkDollars", () => {
   it("adds the dollars that only one source has", () => {
     const only = new Map([["tarjeta", { buy: 2086.5, sell: 2151.5, updatedAt: new Date(NOW) }]]);
     const quotes = checkDollars(only, parseChecks([mep], SUNDAY));
-    expect([...quotes.keys()]).toEqual(["tarjeta", "bolsa"]);
+    expect([...quotes.keys()].sort()).toEqual(["bolsa", "tarjeta"]);
+  });
+
+  it("leaves out a wrong price that nobody can replace", () => {
+    const quotes: QuoteMap = new Map([
+      ["bolsa", { buy: 1597, sell: 1928.8, updatedAt: new Date(NOW) }],
+      ["blue", { buy: 1685, sell: 1705, updatedAt: new Date(NOW) }],
+    ]);
+    expect([...checkDollars(quotes, new Map()).keys()]).toEqual(["blue"]);
+    expect(checkDollars(quotes, parseChecks([mep], SUNDAY)).get("bolsa")?.sell).toBe(1664.79);
   });
 });
 
@@ -368,32 +392,77 @@ describe("fetchRates", () => {
 });
 
 describe("fetchDollars", () => {
-  /** The MEP dollar in each source, now. One without an answer is down. */
+  beforeEach(() => {
+    vi.useFakeTimers({ now: SUNDAY });
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+  const MINUTE = 60_000;
+
+  /** The MEP dollar in each source. One without an answer is down, and the second one can take some time. */
   const sources =
-    (answers: { first?: unknown; second?: unknown }): typeof fetch =>
+    (answers: { first?: unknown; second?: unknown; delay?: number }): typeof fetch =>
     async (url) => {
-      const answer = String(url) === DOLLARS_URL ? answers.first : String(url) === CHECK_URL ? answers.second : null;
+      const isSecond = String(url) === CHECK_URL;
+      if (isSecond && answers.delay) await new Promise((resolve) => setTimeout(resolve, answers.delay));
+      const answer = isSecond ? answers.second : String(url) === DOLLARS_URL ? answers.first : null;
       return answer ? Response.json(answer) : new Response(null, { status: 500 });
     };
-  const wrong = [{ casa: "bolsa", compra: 1597, venta: 1928.8, fechaActualizacion: "2026-12-27T18:05:00.000Z" }];
-  const confirmed = (hoursAgo: number) => [
-    { ...mep, lastScrapedAt: new Date(Date.now() - hoursAgo * 3_600_000).toISOString() },
+  const memoryWith = (kept: unknown = null): Memory => ({
+    read: () => kept,
+    write: (answer) => {
+      kept = answer;
+    },
+  });
+  const first = (compra: number, venta: number) => [
+    { casa: "bolsa", compra, venta, fechaActualizacion: "2026-12-27T18:05:00.000Z" },
   ];
+  const wrong = first(1597, 1928.8);
+  const right = { buy: 1664.79, sell: 1664.79, updatedAt: new Date(mep.updatedAt) };
 
   it("checks the prices with the second source", async () => {
-    const quotes = await fetchDollars(sources({ first: wrong, second: confirmed(0) }));
-    expect(quotes.get("bolsa")).toEqual({ buy: 1664.79, sell: 1664.79, updatedAt: new Date(mep.updatedAt) });
+    const quotes = await fetchDollars(sources({ first: wrong, second: [mep] }));
+    expect(quotes.get("bolsa")).toEqual(right);
   });
 
   it("works with only one of them", async () => {
-    expect((await fetchDollars(sources({ first: wrong }))).get("bolsa")?.sell).toBe(1928.8);
-    expect((await fetchDollars(sources({ second: confirmed(0) }))).get("bolsa")?.sell).toBe(1664.79);
+    expect((await fetchDollars(sources({ first: first(1660, 1665) }))).get("bolsa")?.sell).toBe(1665);
+    expect((await fetchDollars(sources({ second: [mep] }))).get("bolsa")?.sell).toBe(1664.79);
   });
 
-  it("fails if there are no prices", async () => {
-    await expect(fetchDollars(sources({}))).rejects.toThrow("dolarapi.com responded 500");
-    // An old price is not a price of today.
-    await expect(fetchDollars(sources({ second: confirmed(2) }))).rejects.toThrow("dolarapi.com responded 500");
+  it("checks the prices with the last answer of the second source for an hour", async () => {
+    const memory = memoryWith();
+    await fetchDollars(sources({ first: wrong, second: [mep] }), memory);
+    // The prices of that answer were confirmed half a minute before.
+    vi.setSystemTime(SUNDAY + 59 * MINUTE);
+    expect((await fetchDollars(sources({ first: wrong }), memory)).get("bolsa")).toEqual(right);
+    vi.setSystemTime(SUNDAY + 60 * MINUTE);
+    expect((await fetchDollars(sources({ first: wrong }), memory)).has("bolsa")).toBe(false);
+  });
+
+  it("does not wait for a late answer, and keeps it for the next time", async () => {
+    const memory = memoryWith();
+    const quotes = fetchDollars(sources({ first: wrong, second: [mep], delay: 5000 }), memory);
+    await vi.advanceTimersByTimeAsync(3000);
+    expect((await quotes).has("bolsa")).toBe(false);
+    await vi.advanceTimersByTimeAsync(2000);
+    expect((await fetchDollars(sources({ first: wrong }), memory)).get("bolsa")).toEqual(right);
+  });
+
+  it("ignores an answer that it does not understand", async () => {
+    const memory = memoryWith([mep]);
+    const quotes = await fetchDollars(sources({ first: wrong, second: { error: "rate limited" } }), memory);
+    expect(quotes.get("bolsa")).toEqual(right);
+    expect((await fetchDollars(sources({ first: wrong }), memoryWith("[")))?.has("bolsa")).toBe(false);
+  });
+
+  it("fails if there are no prices of now", async () => {
+    const failure = "dolarapi.com responded 500";
+    await expect(fetchDollars(sources({}))).rejects.toThrow(failure);
+    await expect(fetchDollars(sources({}), memoryWith([mep]))).rejects.toThrow(failure);
+    vi.setSystemTime(SUNDAY + 60 * MINUTE);
+    await expect(fetchDollars(sources({ second: [mep] }))).rejects.toThrow(failure);
   });
 });
 

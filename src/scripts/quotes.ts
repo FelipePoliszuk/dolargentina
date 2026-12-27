@@ -44,7 +44,7 @@ export function renderQuotes(rates: Rates) {
     note.textContent = describeEcbRates(ecbRates, rates.ecb.date);
   }
 
-  // The time DolarAPI last updated a quote, not the time of this request:
+  // The time a source last updated a quote, not the time of this request:
   // on weekends and holidays the quotes stay at the last business day.
   const lastUpdate = document.getElementById("last-update");
   const latest = latestUpdate(rates);

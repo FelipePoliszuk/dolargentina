@@ -108,6 +108,12 @@ describe("compareInvestments", () => {
     expect(values.blue.at(-1)).toEqual({ time: end, value: 900 });
   });
 
+  it("keeps the last price of a dollar while its market is closed", () => {
+    const closed = new Map(data.dollars).set("bolsa", dollar(Date.UTC(2026, 1, 1)).slice(0, -3));
+    const { values } = compareInvestments({ ...data, dollars: closed }, 1000, 2026 * 12 + 1);
+    expect(values.bolsa.at(-1)).toEqual({ time: end, value: 900 });
+  });
+
   it("leaves empty what did not exist yet", () => {
     expect(compareInvestments(data, 1000, 2026 * 12).values.bolsa).toEqual([]);
     expect(compareInvestments(data, 1000, 2026 * 12 + 1).values.bolsa).not.toEqual([]);

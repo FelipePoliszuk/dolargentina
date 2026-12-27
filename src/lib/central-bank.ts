@@ -1,5 +1,5 @@
-// The reserves and the inflation that the market expects, from the Central
-// Bank (https://www.bcra.gob.ar/apis-banco-central/).
+// The reserves, the wholesale dollar and the inflation that the market
+// expects, from the Central Bank (https://www.bcra.gob.ar/apis-banco-central/).
 
 import { DAY, monthStart, type Point } from "./chart";
 import { fetchSeries, parseInflation, parseSeries, weekdaysAgo, type Options } from "./history";
@@ -9,6 +9,7 @@ const SOURCE = "The Central Bank";
 
 /** Numbers of the series in the Central Bank. */
 const RESERVES = 1;
+const WHOLESALE_DOLLAR = 5;
 const EXPECTED_INFLATION = 29;
 
 /** It gives 3.000 values per request at most, which are twelve years of a daily series. */
@@ -18,31 +19,33 @@ const seriesUrl = (id: number, from: string, to?: string) =>
 /** The survey stopped in 2012, and came back in June 2016 with another method. */
 export const EXPECTED_INFLATION_URL = seriesUrl(EXPECTED_INFLATION, "2016-06-01");
 
-/** The first year with daily reserves. */
-const FIRST_YEAR = 1996;
-
 /**
- * One request for every ten years of reserves, oldest first. Only the last
- * one changes, so the browser can keep the others for good. A new decade
- * waits a month for its own, because it has no data at the beginning.
+ * One request for every ten years of a daily series, oldest first. Only the
+ * last one changes, so the browser can keep the others for good. A new
+ * decade waits a month for its own, because it has no data at the beginning.
  */
-export function reservesUrls(now: number): string[] {
+function dailyUrls(id: number, firstYear: number, now: number): string[] {
   const lastYear = new Date(now - 31 * DAY).getUTCFullYear();
   const urls: string[] = [];
-  for (let year = FIRST_YEAR; year <= lastYear; year += 10) {
+  for (let year = firstYear; year <= lastYear; year += 10) {
     const isLast = year + 10 > lastYear;
-    urls.push(seriesUrl(RESERVES, `${year}-01-01`, isLast ? undefined : `${year + 9}-12-31`));
+    urls.push(seriesUrl(id, `${year}-01-01`, isLast ? undefined : `${year + 9}-12-31`));
   }
   return urls;
 }
+
+/** The reserves are daily since 1996. */
+export const reservesUrls = (now: number): string[] => dailyUrls(RESERVES, 1996, now);
+
+/** The wholesale dollar goes back to 2002, but the history of the others starts in 2011. */
+export const wholesaleDollarUrls = (now: number): string[] => dailyUrls(WHOLESALE_DOLLAR, 2011, now);
 
 /** Takes the values out of {"results":[{"idVariable":1,"detalle":[{"fecha":"2026-12-22","valor":52115}, ...]}]}. */
 const values = (data: unknown): unknown =>
   (data as { results?: { detalle?: unknown }[] } | null)?.results?.[0]?.detalle;
 
-/** The reserves of each business day, in millions of dollars. They are published some days later. */
-export async function fetchReserves(options: Options = {}): Promise<Point[]> {
-  const urls = reservesUrls(Date.now());
+/** The values of each business day. The last ones can take some days to be there. */
+async function fetchDaily(urls: string[], options: Options): Promise<Point[]> {
   const decades = await Promise.all(
     urls.map((url, i) =>
       fetchSeries(
@@ -55,6 +58,14 @@ export async function fetchReserves(options: Options = {}): Promise<Point[]> {
   );
   return decades.flat();
 }
+
+/** The reserves, in millions of dollars. */
+export const fetchReserves = (options: Options = {}): Promise<Point[]> =>
+  fetchDaily(reservesUrls(Date.now()), options);
+
+/** What a dollar cost in the operations between banks: the reference rate of the Communication A 3500. */
+export const fetchWholesaleDollar = (options: Options = {}): Promise<Point[]> =>
+  fetchDaily(wholesaleDollarUrls(Date.now()), options);
 
 /**
  * The inflation that banks and consultants expected, on median, for twelve

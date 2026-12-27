@@ -1,4 +1,5 @@
 import type { DollarType } from "../data/rates";
+import { fetchWholesaleDollar } from "../lib/central-bank";
 import { DAY, linePath, monthsBefore, pointsBetween, scale, segments, timeTicks, valueAt, type Point } from "../lib/chart";
 import { formatDayMonth, formatNumericDay, formatPesos } from "../lib/format";
 import { fetchDollarPrices, withQuote } from "../lib/history";
@@ -120,7 +121,7 @@ export function setupFeaturedChart(): { update(rates: Rates): void } {
   const load = async (retry: boolean) => {
     loading = true;
     try {
-      prices = await fetchDollarPrices(id, { retry });
+      prices = await (id === "mayorista" ? fetchWholesaleDollar({ retry }) : fetchDollarPrices(id, { retry }));
       render();
     } catch (reason) {
       console.error("No se pudo obtener el historial del dólar destacado:", reason);

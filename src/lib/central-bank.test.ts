@@ -1,5 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { EXPECTED_INFLATION_URL, fetchExpectedInflation, fetchReserves, reservesUrls } from "./central-bank";
+import {
+  EXPECTED_INFLATION_URL,
+  fetchExpectedInflation,
+  fetchReserves,
+  fetchWholesaleDollar,
+  reservesUrls,
+  wholesaleDollarUrls,
+} from "./central-bank";
 import { monthOf } from "./chart";
 
 type Row = [day: string, value: unknown];
@@ -82,6 +89,26 @@ describe("fetchReserves", () => {
       await expect(fetchReserves({ fetchFn })).rejects.toThrow("The Central Bank");
     },
   );
+});
+
+describe("fetchWholesaleDollar", () => {
+  it("has another number in the Central Bank, and starts in 2011", async () => {
+    const [first, last] = wholesaleDollarUrls(Date.parse("2026-12-24"));
+    expect([first, last].map((url) => url.split("/").pop())).toEqual([
+      "5?desde=2011-01-01&hasta=2020-12-31&limit=3000",
+      "5?desde=2021-01-01&limit=3000",
+    ]);
+
+    const { fetchFn, requests } = server((url) =>
+      url === first ? answer(["2020-12-30", 84.145]) : answer(["2026-12-23", 1629.2], ["2026-12-22", 1627.5]),
+    );
+    expect(await fetchWholesaleDollar({ fetchFn })).toEqual([
+      { time: Date.UTC(2020, 11, 30), value: 84.145 },
+      { time: Date.UTC(2026, 11, 22), value: 1627.5 },
+      { time: Date.UTC(2026, 11, 23), value: 1629.2 },
+    ]);
+    expect(requests.map(({ url }) => url)).toEqual([first, last]);
+  });
 });
 
 describe("fetchExpectedInflation", () => {

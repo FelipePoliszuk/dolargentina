@@ -283,3 +283,14 @@ export function valueAt(points: readonly Point[], time: number): number | undefi
   if (before.time === time) return before.value;
   return after && after.time - before.time <= MAX_GAP ? before.value : undefined;
 }
+
+/**
+ * Repeats the last value of a series on a later day, such as the last one of
+ * the chart. It is for a market that closed for some days: a series that
+ * ended more than a week before stays as it is.
+ */
+export function extendTo<P extends Point>(points: readonly P[], time: number): P[] {
+  const last = points[points.length - 1];
+  const isClosed = last && last.time < time && time - last.time <= MAX_GAP;
+  return isClosed ? [...points, { ...last, time }] : [...points];
+}

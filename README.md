@@ -6,15 +6,16 @@ Cotizaciones del dólar en Argentina (oficial, blue, MEP, CCL, tarjeta, mayorist
 
 ![Página principal de Dolargentina: el dólar blue a $ 1.705,00 con un gráfico del último año, y los precios de los otros seis dólares](docs/screenshot.png)
 
-Está hecho con Astro, TypeScript y Tailwind CSS. Las páginas son estáticas, y solo las alertas usan un servidor. El navegador pide los datos a [DolarAPI](https://dolarapi.com), una API pública que no necesita clave, y los vuelve a pedir cada minuto mientras la pestaña está a la vista. La libra y el zloty, que DolarAPI no tiene, se calculan con el cambio del Banco Central Europeo que publica [Frankfurter](https://frankfurter.dev), también sin clave. El historial del dólar, la tasa de los plazos fijos, la inflación y el riesgo país son de [ArgentinaDatos](https://argentinadatos.com). Las reservas y la inflación esperada salen de la [API del Banco Central](https://www.bcra.gob.ar/apis-banco-central/), que también es pública y sin clave, y el PBI y las cuentas del Estado, de la [API de series de tiempo](https://datosgobar.github.io/series-tiempo-ar-api/) de datos abiertos del gobierno.
+Está hecho con Astro, TypeScript y Tailwind CSS. Las páginas son estáticas, y solo las alertas usan un servidor. El navegador pide los datos a [DolarAPI](https://dolarapi.com), una API pública que no necesita clave, y los vuelve a pedir cada minuto mientras la pestaña está a la vista. Los precios del dólar se comparan con los de [MonedAPI](https://monedapi.ar), otra API pública y sin clave, para no mostrar uno equivocado. La libra y el zloty, que DolarAPI no tiene, se calculan con el cambio del Banco Central Europeo que publica [Frankfurter](https://frankfurter.dev), también sin clave. El historial del dólar, la tasa de los plazos fijos, la inflación y el riesgo país son de [ArgentinaDatos](https://argentinadatos.com). Las reservas, la inflación esperada y el historial del dólar mayorista salen de la [API del Banco Central](https://www.bcra.gob.ar/apis-banco-central/), que también es pública y sin clave, y el PBI y las cuentas del Estado, de la [API de series de tiempo](https://datosgobar.github.io/series-tiempo-ar-api/) de datos abiertos del gobierno.
 
 ## Cómo funciona
 
 1. Astro genera las páginas con las tarjetas listas y un esqueleto de carga en lugar de cada precio.
-2. Al abrirla, el navegador pide en paralelo `/v1/dolares` y `/v1/cotizaciones` a DolarAPI y el cambio de la libra y el zloty a Frankfurter, con un límite de 10 segundos por pedido.
+2. Al abrirla, el navegador pide en paralelo `/v1/dolares` y `/v1/cotizaciones` a DolarAPI, los mismos dólares a MonedAPI y el cambio de la libra y el zloty a Frankfurter. Cada pedido tiene un límite de 10 segundos, y el de MonedAPI, de 3, porque los precios lo esperan.
 3. Las respuestas se validan y se convierten en cotizaciones. Si falla un pedido, lo que llegó de los otros se muestra igual. Si falla una actualización, quedan los últimos datos y aparece un aviso con un botón para reintentar.
-4. El dólar blue va primero, con un gráfico del último año que termina en el precio de ese momento. Si el gráfico no carga, el precio se ve igual, y se vuelve a intentar con la próxima actualización.
-5. Los precios se muestran con el formato de Argentina ("$ 1.645,00") y con la hora en que DolarAPI actualizó cada cotización, en horario de Buenos Aires.
+4. Cada precio del dólar se compara con el de MonedAPI. Si difieren en más de un 8%, uno de los dos está mal, y se muestra el que esté más cerca del último cierre, que también da MonedAPI. Si una de las dos fuentes no responde, alcanza con la otra.
+5. El dólar blue va primero, con un gráfico del último año que termina en el precio de ese momento. Si el gráfico no carga, el precio se ve igual, y se vuelve a intentar con la próxima actualización.
+6. Los precios se muestran con el formato de Argentina ("$ 1.645,00") y con la hora en que se actualizó cada cotización, en horario de Buenos Aires. En los días sin mercado, el blue, el MEP y el CCL llevan la del último cierre.
 
 ## Páginas de cada dólar
 
@@ -31,13 +32,13 @@ En la página de cada dólar se escribe un precio y llega una notificación cuan
 
 1. Al crear la primera alerta, el navegador pide permiso y da una dirección para mandarle notificaciones (Web Push). La página se la manda al servidor junto con la alerta, y el servidor contesta con una notificación de prueba.
 2. El servidor guarda la alerta en Postgres con esa dirección, y nada más: ni nombre, ni mail, ni cuenta.
-3. Cada 15 minutos, una tarea programada de Vercel pide los precios a DolarAPI, busca las alertas que llegaron y manda cada aviso por el servicio del navegador, cifrado. La tarea puede arrancar hasta 15 minutos tarde, así que un aviso puede demorar media hora.
+3. Cada 15 minutos, una tarea programada de Vercel pide los precios y los compara igual que la página, busca las alertas que llegaron y manda cada aviso por el servicio del navegador, cifrado. La tarea puede arrancar hasta 15 minutos tarde, así que un aviso puede demorar media hora.
 4. El navegador despierta a `public/sw.js`, que muestra la notificación. Al tocarla se abre la página de ese dólar.
 
 Algunas decisiones:
 
 - Cada alerta avisa una vez y se borra. Si el envío falla, queda para la próxima revisión. Si el navegador ya no existe, se borran todas las suyas.
-- Un precio de venta a más de un 8% del de compra no dispara alertas. DolarAPI a veces publica uno equivocado en los feriados: el 24 de diciembre de 2026 el MEP figuró a $ 1.928,80, un 16% más que el día anterior.
+- Un precio de venta a más de un 8% del de compra no dispara alertas. Es una segunda protección, para cuando MonedAPI no responde y no hay con qué comparar un precio equivocado.
 - La dirección que da el navegador es un secreto que solo él conoce, así que también sirve para saber de quién es cada alerta. Viaja en el cuerpo de los pedidos y no en la URL, para que no quede en los registros.
 - El servidor solo manda notificaciones a los servicios de los navegadores conocidos, y guarda hasta 10 alertas por navegador.
 - En el iPhone y el iPad, Safari solo permite notificaciones si la página se agregó a la pantalla de inicio. La página lo explica.
@@ -95,7 +96,7 @@ Las tres guardan la cuenta en la dirección de la página, por ejemplo [100 euro
 - Presidentes: el fondo de cada gráfico cambia de color según quién gobernaba, con los nombres arriba y en una lista. Se puede sacar.
 - Todos tienen períodos para elegir y una tabla con los mismos datos, y se recorren con el mouse, con el dedo o con las flechas del teclado. Los que comparan épocas con valores muy distintos tienen una escala logarítmica.
 - Están dibujados en SVG, sin librería de gráficos. Los cálculos (escalas, marcas de los ejes y líneas) están en `src/lib/chart.ts`, con sus tests.
-- Los datos, unos 300 KB, se piden recién al abrir la pestaña. Para el gráfico del inicio alcanza con el historial del blue, que son 25 KB. El navegador guarda una copia y la usa hasta que haya un día o un mes nuevo, porque [ArgentinaDatos pide](https://argentinadatos.com/docs/uso) no repetir el mismo pedido más que cada unas horas. El Banco Central entrega hasta 3.000 valores por pedido, así que las reservas se piden de a diez años: los tramos cerrados quedan en el navegador y solo se actualiza el último.
+- Los datos, unos 350 KB, se piden recién al abrir la pestaña. Para el gráfico del inicio alcanza con el historial del blue, que son 25 KB. El navegador guarda una copia y la usa hasta que haya un día o un mes nuevo, porque [ArgentinaDatos pide](https://argentinadatos.com/docs/uso) no repetir el mismo pedido más que cada unas horas. El Banco Central entrega hasta 3.000 valores por pedido, así que las reservas y el dólar mayorista se piden de a diez años: los tramos cerrados quedan en el navegador y solo se actualiza el último.
 
 ![Inflación esperada y la que fue desde 2017: la real llegó a 289,4% en abril de 2024, cuando un año antes se esperaba 146,5%](docs/esperada.png)
 
@@ -155,11 +156,11 @@ src/
   data/investments.ts  lo que se compara en "¿Qué convenía?"
   layouts/Layout.astro head con las etiquetas para buscadores y redes, y el script
                        que aplica el tema antes de pintar
-  lib/                 lógica sin DOM y sus tests: pedidos a DolarAPI, Frankfurter,
-                       ArgentinaDatos, el Banco Central y el Ministerio de Economía,
-                       conversión, ajuste por inflación, inversiones, enlaces de las
-                       calculadoras, reglas de las alertas, formato y geometría de los
-                       gráficos
+  lib/                 lógica sin DOM y sus tests: pedidos a DolarAPI, MonedAPI,
+                       Frankfurter, ArgentinaDatos, el Banco Central y el Ministerio
+                       de Economía, control de los precios, conversión, ajuste por
+                       inflación, inversiones, enlaces de las calculadoras, reglas de
+                       las alertas, formato y geometría de los gráficos
   pages/               página principal, la de cada dólar, 404, mapa del sitio y, en
                        api/, lo que contesta el servidor
   scripts/             código del navegador: actualización, pestañas, calculadoras y
@@ -176,10 +177,12 @@ GitHub Actions corre los tests, el chequeo de tipos y el build en cada push a `m
 
 ## Notas
 
-- Las cotizaciones cambian en días hábiles. Los fines de semana y feriados se ven las del último día hábil, con su fecha.
+- Las cotizaciones cambian en días hábiles. Los fines de semana y feriados se ven las del último día hábil, con su fecha. El dólar cripto es la excepción, porque opera todos los días. Las otras monedas pueden moverse un poco en un feriado argentino, porque también dependen de los mercados de otros países.
 - El Banco Central Europeo publica un cambio por día hábil. Frankfurter deja guardarlo un día en la caché del navegador, así que casi todas las actualizaciones lo leen de ahí.
 - El tema claro u oscuro sigue al del sistema hasta que se elige uno con el botón, y queda guardado en el navegador.
-- Al historial del mayorista le faltan 34 días, del 8 al 12 de septiembre de 2023 y del 13 de diciembre de 2023 al 10 de enero de 2024. En esos días ArgentinaDatos repite un precio viejo: el que publicó el Banco Central era 22% más alto en el primer tramo y 118% en el segundo.
+- Los precios se comparan por un caso real: desde el 24 de diciembre de 2026, DolarAPI mostró varios días el MEP a $ 1.928,80, cuando había cerrado a $ 1.664,79. La regla se probó con 3.648 precios de enero de 2024 a abril de 2026: cambió ocho, y los ocho estaban mal.
+- ArgentinaDatos guarda el precio de cada día de DolarAPI, también los equivocados. Por eso, al historial del MEP le faltan los días en que la venta está a más de un 8% de la compra, que en la Bolsa son casi iguales.
+- El historial del mayorista es el de referencia del Banco Central. El de ArgentinaDatos repite a veces un precio viejo durante semanas: en diciembre de 2023 escondía una devaluación de 118%.
 - La inflación es la serie del Banco Central, con datos del INDEC. El INDEC [pide tomar con reservas](https://www.indec.gob.ar/uploads/informesdeprensa/EPH_cont_4trim16.pdf) las series que publicó entre 2007 y 2015. Si la inflación de esos años fue mayor, los precios ajustados de antes de 2016 tendrían que ser más altos.
 - Para ajustar un precio se lo multiplica por lo que subieron los precios desde ese día hasta el último mes con inflación publicada. La inflación compara el promedio de un mes con el del anterior, así que el nivel de cada mes se ubica en su mitad y entre uno y otro sube a ritmo parejo. Con un solo nivel para todo el mes, el gráfico tendría un salto cada día 1.
 - El riesgo país tiene dos caídas que no son del mercado: el 13 de junio de 2005, de 6.606 a 794 puntos, y el 10 de septiembre de 2020, de 2.120 a 1.101. En esas fechas el índice dejó de medir los bonos viejos y pasó a medir los del canje de deuda.

@@ -1,23 +1,30 @@
 import { describe, expect, it } from "vitest";
 import {
+  CHECK_URL,
   CURRENCIES_URL,
   DOLLARS_URL,
   ECB_URL,
+  areClose,
+  checkDollars,
   crossQuote,
   dollarsFailureMessage,
   failureMessage,
   fetchDollars,
   fetchRates,
   latestUpdate,
+  parseChecks,
   parseEcbRates,
   parseQuotes,
+  pickQuote,
   quoteByKey,
+  type Check,
   type FetchResult,
+  type Quote,
   type QuoteMap,
   type Rates,
 } from "./rates";
 
-// Trimmed copies of real DolarAPI and Frankfurter responses.
+// Trimmed copies of real DolarAPI, MonedAPI and Frankfurter responses.
 const dollars = [
   {
     moneda: "USD",
@@ -46,6 +53,18 @@ const currencies = [
     fechaActualizacion: "2026-12-04T17:54:00.000Z",
   },
 ];
+const mep = {
+  currency: "USD",
+  name: "Dólar bolsa (MEP)",
+  origin: "BOLSA",
+  buy: 1664.79,
+  sell: 1664.79,
+  updatedAt: "2026-12-24T15:30:34.374-03:00",
+  lastScrapedAt: "2026-12-27T15:29:33.918-03:00",
+  change: { amount: 0, percent: 0, referenceValue: 1664.79 },
+};
+/** The time of that response, on a Sunday. */
+const SUNDAY = Date.parse("2026-12-27T15:30:00-03:00");
 const ecb = { amount: 1, base: "USD", date: "2026-12-04", rates: { PLN: 4.1191 } };
 
 const loaded = (): Rates => ({
@@ -80,6 +99,144 @@ describe("parseQuotes", () => {
 
   it("throws when the response is not a list", () => {
     expect(() => parseQuotes({ error: "rate limited" }, "casa")).toThrow("unexpected response");
+  });
+});
+
+describe("parseChecks", () => {
+  it("gives each dollar its name in DolarAPI, and its last close", () => {
+    const official = { ...mep, origin: "BNA", buy: 1605, sell: 1655, change: { referenceValue: 1650 } };
+    expect(parseChecks([mep, official, { ...mep, origin: "FUTURO" }], SUNDAY)).toEqual(
+      new Map([
+        ["oficial", { quote: { buy: 1605, sell: 1655, updatedAt: new Date(mep.updatedAt) }, lastClose: 1650 }],
+        ["bolsa", { quote: { buy: 1664.79, sell: 1664.79, updatedAt: new Date(mep.updatedAt) }, lastClose: 1664.79 }],
+      ]),
+    );
+  });
+
+  it("does not know the last close of a new price", () => {
+    expect(parseChecks([{ ...mep, change: null }], SUNDAY).get("bolsa")?.lastClose).toBeNull();
+  });
+
+  it("skips the prices that nobody confirmed in the last hour", () => {
+    expect(parseChecks([mep], SUNDAY + 59 * 60_000).size).toBe(1);
+    expect(parseChecks([mep], SUNDAY + 61 * 60_000).size).toBe(0);
+    expect(parseChecks([{ ...mep, lastScrapedAt: undefined }, null], SUNDAY).size).toBe(0);
+  });
+
+  it("throws when the response is not a list", () => {
+    expect(() => parseChecks({ error: "rate limited" }, SUNDAY)).toThrow("unexpected response");
+  });
+});
+
+describe("areClose", () => {
+  it("takes up to 8%, in any order", () => {
+    expect(areClose(1000, 1080)).toBe(true);
+    expect(areClose(1080, 1000)).toBe(true);
+    expect(areClose(1000, 1081)).toBe(false);
+    expect(areClose(1081, 1000)).toBe(false);
+  });
+
+  it("does not take a price of zero", () => {
+    expect(areClose(0, 1000)).toBe(false);
+    expect(areClose(0, 0)).toBe(false);
+  });
+});
+
+describe("pickQuote", () => {
+  const quote = (buy: number | null, sell: number | null): Quote => ({ buy, sell, updatedAt: null });
+  const check = (buy: number | null, sell: number | null, lastClose: number | null): Check => ({
+    quote: quote(buy, sell),
+    lastClose,
+  });
+
+  it("takes the first source when they agree", () => {
+    const blue = quote(1685, 1705);
+    expect(pickQuote(blue, check(1690, 1710, 1640))).toBe(blue);
+    // The second one has a single price for some dollars.
+    const card = quote(2086.5, 2151.5);
+    expect(pickQuote(card, check(2151.5, 2151.5, 2151.5))).toBe(card);
+  });
+
+  // Real days. The number at the end is the last close.
+  it.each([
+    ["the MEP dollar of December 24, 2026", quote(1597, 1928.8), check(1664.79, 1664.79, 1664.79)],
+    ["the CCL of December 24, 2024, which only paid too little", quote(1028.6, 1198.8), check(1174.55, 1174.55, 1172.9)],
+    ["the old wholesale one of January 3, 2024", quote(365.45, 366.45), check(808.1, 811.1, 807.95)],
+  ])("takes the second source when the first is wrong: %s", (_, first, second) => {
+    expect(pickQuote(first, second)).toBe(second.quote);
+  });
+
+  it("keeps the first source when the wrong one is the second", () => {
+    // The wholesale dollar of May 2, 2024.
+    const wholesale = quote(875, 878);
+    expect(pickQuote(wholesale, check(8773.5, 8776.5, 877))).toBe(wholesale);
+  });
+
+  it("keeps the first source when there is no way to know which one is wrong", () => {
+    const first = quote(1597, 1928.8);
+    expect(pickQuote(first, check(1664.79, 1664.79, null))).toBe(first);
+  });
+
+  it("takes the one that has a price", () => {
+    const [full, empty] = [quote(1685, 1705), quote(1685, null)];
+    expect(pickQuote(full, undefined)).toBe(full);
+    expect(pickQuote(full, { quote: empty, lastClose: 1705 })).toBe(full);
+    expect(pickQuote(undefined, { quote: full, lastClose: null })).toBe(full);
+    expect(pickQuote(empty, { quote: full, lastClose: null })).toBe(full);
+    expect(pickQuote(undefined, undefined)).toBeUndefined();
+  });
+});
+
+describe("checkDollars", () => {
+  const MEP_CLOSE = "2026-12-24T15:30:34.374-03:00";
+  const CCL_CLOSE = "2026-12-24T18:10:35.040-03:00";
+  /** The second source on that Sunday. The blue dollar had the same price since the day before the close. */
+  const second = (blue = "2026-12-23T15:25:30.367-03:00") => [
+    { ...mep, updatedAt: MEP_CLOSE },
+    { ...mep, origin: "CCL", updatedAt: CCL_CLOSE },
+    { ...mep, origin: "BLUE", updatedAt: blue },
+    { ...mep, origin: "BNA", updatedAt: "2026-12-21T11:45:22.249-03:00" },
+    { ...mep, origin: "CRIPTO", updatedAt: "2026-12-27T10:00:00.000-03:00" },
+  ];
+  /** The date of each dollar after the check, if the first source gives them all the same. */
+  const datesAt = (updatedAt: string, checks: object[]) => {
+    const quote = { buy: 1660, sell: 1665, updatedAt: new Date(updatedAt) };
+    const ids = ["oficial", "blue", "bolsa", "contadoconliqui", "cripto"];
+    const quotes = checkDollars(new Map(ids.map((id) => [id, quote])), parseChecks(checks, SUNDAY));
+    return Object.fromEntries([...quotes].map(([id, { updatedAt }]) => [id, updatedAt]));
+  };
+  const NOW = "2026-12-27T15:05:00-03:00";
+
+  it("has the date of the last close on a day without a market", () => {
+    expect(datesAt(NOW, second())).toEqual({
+      bolsa: new Date(MEP_CLOSE),
+      contadoconliqui: new Date(CCL_CLOSE),
+      blue: new Date(CCL_CLOSE),
+      // The bank gives its own time, and the crypto dollar changes every day.
+      oficial: new Date(NOW),
+      cripto: new Date(NOW),
+    });
+  });
+
+  it("has a later date for the blue dollar if its price changed", () => {
+    const changed = "2026-12-27T10:20:00-03:00";
+    expect(datesAt(NOW, second(changed)).blue).toEqual(new Date(changed));
+  });
+
+  it("keeps an older date of the first source", () => {
+    const wednesday = "2026-12-23T17:00:00-03:00";
+    const dates = datesAt(wednesday, second());
+    expect([dates.blue, dates.bolsa]).toEqual([new Date(wednesday), new Date(wednesday)]);
+  });
+
+  it("keeps the date of the blue dollar if nobody knows when the market closed", () => {
+    expect(datesAt(NOW, second().slice(2)).blue).toEqual(new Date(NOW));
+  });
+
+  it("adds the dollars that only one source has", () => {
+    const only = new Map([["tarjeta", { buy: 2086.5, sell: 2151.5, updatedAt: new Date(NOW) }]]);
+    const quotes = checkDollars(only, parseChecks([mep], SUNDAY));
+    expect([...quotes.keys()]).toEqual(["tarjeta", "bolsa"]);
   });
 });
 
@@ -140,7 +297,7 @@ describe("quoteByKey", () => {
 });
 
 describe("latestUpdate", () => {
-  it("returns the most recent update among the DolarAPI quotes", () => {
+  it("returns the most recent update, without the day of the ECB", () => {
     const rates = { ...loaded(), ecb: { date: "2026-12-07", perDollar: new Map() } };
     expect(latestUpdate(rates)).toEqual(new Date("2026-12-04T21:00:00.000Z"));
   });
@@ -162,13 +319,16 @@ describe("fetchRates", () => {
   const json = (data: unknown): Route => () => Response.json(data);
   const serverError: Route = () => new Response("Internal Server Error", { status: 500 });
 
+  /** The second source fails, and the other three do not need it. */
+  const others = { [CHECK_URL]: serverError };
+
   it("asks Frankfurter for the ECB currencies per dollar", () => {
     expect(ECB_URL).toBe("https://api.frankfurter.dev/v1/latest?base=USD&symbols=GBP,PLN");
   });
 
   it("returns the three sources", async () => {
     const result = await fetchRates(
-      fakeFetch({ [DOLLARS_URL]: json(dollars), [CURRENCIES_URL]: json(currencies), [ECB_URL]: json(ecb) }),
+      fakeFetch({ ...others, [DOLLARS_URL]: json(dollars), [CURRENCIES_URL]: json(currencies), [ECB_URL]: json(ecb) }),
     );
     expect(result.dollars?.get("oficial")?.sell).toBe(1645);
     expect(result.currencies?.get("EUR")?.buy).toBe(1743.54);
@@ -178,7 +338,7 @@ describe("fetchRates", () => {
 
   it("keeps the other sources when one request fails", async () => {
     const result = await fetchRates(
-      fakeFetch({ [DOLLARS_URL]: json(dollars), [CURRENCIES_URL]: serverError, [ECB_URL]: serverError }),
+      fakeFetch({ ...others, [DOLLARS_URL]: json(dollars), [CURRENCIES_URL]: serverError, [ECB_URL]: serverError }),
     );
     expect(result.dollars?.size).toBe(2);
     expect(result.currencies).toBeNull();
@@ -192,6 +352,7 @@ describe("fetchRates", () => {
   it("reports network errors and unexpected bodies", async () => {
     const result = await fetchRates(
       fakeFetch({
+        ...others,
         [DOLLARS_URL]: () => {
           throw new TypeError("Failed to fetch");
         },
@@ -207,18 +368,32 @@ describe("fetchRates", () => {
 });
 
 describe("fetchDollars", () => {
-  it("asks only for the dollars", async () => {
-    const urls: string[] = [];
-    const quotes = await fetchDollars(async (url) => {
-      urls.push(String(url));
-      return Response.json(dollars);
-    });
-    expect(urls).toEqual([DOLLARS_URL]);
-    expect(quotes.get("blue")?.sell).toBe(parseQuotes(dollars, "casa").get("blue")?.sell);
+  /** The MEP dollar in each source, now. One without an answer is down. */
+  const sources =
+    (answers: { first?: unknown; second?: unknown }): typeof fetch =>
+    async (url) => {
+      const answer = String(url) === DOLLARS_URL ? answers.first : String(url) === CHECK_URL ? answers.second : null;
+      return answer ? Response.json(answer) : new Response(null, { status: 500 });
+    };
+  const wrong = [{ casa: "bolsa", compra: 1597, venta: 1928.8, fechaActualizacion: "2026-12-27T18:05:00.000Z" }];
+  const confirmed = (hoursAgo: number) => [
+    { ...mep, lastScrapedAt: new Date(Date.now() - hoursAgo * 3_600_000).toISOString() },
+  ];
+
+  it("checks the prices with the second source", async () => {
+    const quotes = await fetchDollars(sources({ first: wrong, second: confirmed(0) }));
+    expect(quotes.get("bolsa")).toEqual({ buy: 1664.79, sell: 1664.79, updatedAt: new Date(mep.updatedAt) });
   });
 
-  it("fails if they do not arrive", async () => {
-    await expect(fetchDollars(async () => new Response(null, { status: 500 }))).rejects.toThrow();
+  it("works with only one of them", async () => {
+    expect((await fetchDollars(sources({ first: wrong }))).get("bolsa")?.sell).toBe(1928.8);
+    expect((await fetchDollars(sources({ second: confirmed(0) }))).get("bolsa")?.sell).toBe(1664.79);
+  });
+
+  it("fails if there are no prices", async () => {
+    await expect(fetchDollars(sources({}))).rejects.toThrow("dolarapi.com responded 500");
+    // An old price is not a price of today.
+    await expect(fetchDollars(sources({ second: confirmed(2) }))).rejects.toThrow("dolarapi.com responded 500");
   });
 });
 

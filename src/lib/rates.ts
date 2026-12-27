@@ -1,10 +1,12 @@
-// Fetching and parsing quotes from DolarAPI (https://dolarapi.com), and
-// the European Central Bank rates that Frankfurter serves
+// Fetching and parsing quotes from DolarAPI (https://dolarapi.com), the
+// same dollars from MonedAPI (https://monedapi.ar) to check them, and the
+// European Central Bank rates that Frankfurter serves
 // (https://frankfurter.dev) for the currencies DolarAPI does not have.
 
-import { ECB_CURRENCIES } from "../data/rates";
+import { DOLLAR_RATES, ECB_CURRENCIES } from "../data/rates";
 
 export const DOLLARS_URL = "https://dolarapi.com/v1/dolares";
+export const CHECK_URL = "https://monedapi.ar/api/v2/usd";
 export const CURRENCIES_URL = "https://dolarapi.com/v1/cotizaciones";
 export const ECB_URL = `https://api.frankfurter.dev/v1/latest?base=USD&symbols=${ECB_CURRENCIES.map(({ id }) => id).join(",")}`;
 
@@ -20,6 +22,13 @@ export interface Quote {
 }
 
 export type QuoteMap = Map<string, Quote>;
+
+/** What the second source says about a dollar. */
+export interface Check {
+  quote: Quote;
+  /** What it cost at the end of the day before, if it is known. */
+  lastClose: number | null;
+}
 
 /** ECB reference rates: how many units of each currency one US dollar buys. */
 export interface EcbRates {
@@ -47,6 +56,13 @@ const toDate = (value: unknown): Date | null => {
   return Number.isNaN(date.getTime()) ? null : date;
 };
 
+/** The most recent date, or null if there are none. */
+function latest(dates: (Date | null)[]): Date | null {
+  let last: Date | null = null;
+  for (const date of dates) if (date && (!last || date > last)) last = date;
+  return last;
+}
+
 /** Turns a DolarAPI response into quotes keyed by `casa` or `moneda`. */
 export function parseQuotes(data: unknown, key: "casa" | "moneda"): QuoteMap {
   if (!Array.isArray(data)) {
@@ -61,6 +77,89 @@ export function parseQuotes(data: unknown, key: "casa" | "moneda"): QuoteMap {
       sell: toNumber(item.venta),
       updatedAt: toDate(item.fechaActualizacion),
     });
+  }
+  return quotes;
+}
+
+/** MonedAPI confirms its prices every five minutes. After an hour without that, they may be old. */
+const CHECK_AGE_MS = 3_600_000;
+
+/** Turns a MonedAPI response into checks keyed by the `casa` of DolarAPI. */
+export function parseChecks(data: unknown, now: number): Map<string, Check> {
+  if (!Array.isArray(data)) {
+    throw new Error("MonedAPI returned an unexpected response");
+  }
+  const checks = new Map<string, Check>();
+  for (const { id, origin } of DOLLAR_RATES) {
+    const item = data.find((item) => item?.origin === origin);
+    const confirmedAt = toDate(item?.lastScrapedAt);
+    if (!confirmedAt || now - confirmedAt.getTime() > CHECK_AGE_MS) continue;
+    checks.set(id, {
+      quote: { buy: toNumber(item.buy), sell: toNumber(item.sell), updatedAt: toDate(item.updatedAt) },
+      lastClose: toNumber(item.change?.referenceValue),
+    });
+  }
+  return checks;
+}
+
+/** How many times the higher price is the lower one. */
+const ratio = (a: number, b: number) => Math.max(a / b, b / a);
+
+/**
+ * Whether two prices can be of the same dollar on the same day: what it
+ * costs and what it pays, or what two sources say. From 2024 to 2026 they
+ * were at most 8% apart, except on the days when one was wrong.
+ */
+export const areClose = (a: number, b: number): boolean => a > 0 && b > 0 && ratio(a, b) <= 1.08;
+
+/**
+ * Chooses the quote of a dollar between DolarAPI and the second source. It
+ * is the first one, unless it is missing or wrong. From December 24, 2026
+ * it had the MEP dollar at $ 1.928,80 for days, and it was at $ 1.664,79.
+ */
+export function pickQuote(quote: Quote | undefined, check: Check | undefined): Quote | undefined {
+  if (!check?.quote.sell) return quote;
+  if (!quote?.sell) return check.quote;
+
+  const { quote: other, lastClose } = check;
+  const agree =
+    areClose(quote.sell, check.quote.sell) &&
+    (quote.buy === null || other.buy === null || areClose(quote.buy, other.buy));
+  if (agree || !lastClose) return quote;
+
+  // One of the two is wrong: the one with the price farthest from the last close.
+  const distance = ({ buy, sell }: Quote) =>
+    Math.max(...[buy, sell].map((price) => (price === null ? 1 : ratio(price, lastClose))));
+  return distance(other) < distance(quote) ? other : quote;
+}
+
+/** Dollars of the stock market. While it is open, their prices change all the time. */
+const STOCK_MARKET: readonly string[] = ["bolsa", "contadoconliqui"];
+
+/**
+ * When the market of a dollar last moved, as far as the second source knows:
+ * it dates a price when it changes. DolarAPI gives the current time to the
+ * blue, MEP and CCL dollars, even on a Sunday. The other ones have the time
+ * of the bank, and the crypto one changes every day.
+ */
+function lastMove(id: string, checks: ReadonlyMap<string, Check>): Date | null {
+  const changedAt = (id: string) => checks.get(id)?.quote.updatedAt ?? null;
+  if (STOCK_MARKET.includes(id)) return changedAt(id);
+  // The price of the blue one can be the same for days. The stock market
+  // tells which was the last one with business.
+  const lastClose = latest(STOCK_MARKET.map(changedAt));
+  return id === "blue" && lastClose ? latest([lastClose, changedAt(id)]) : null;
+}
+
+/** The quote of each dollar after the check. Without a market, it has the date of the last close. */
+export function checkDollars(dollars: QuoteMap, checks: ReadonlyMap<string, Check>): QuoteMap {
+  const quotes = new Map(dollars);
+  for (const { id } of DOLLAR_RATES) {
+    const quote = pickQuote(dollars.get(id), checks.get(id));
+    if (!quote) continue;
+    const movedAt = lastMove(id, checks);
+    const isOlder = movedAt && quote.updatedAt && movedAt < quote.updatedAt;
+    quotes.set(id, isOlder ? { ...quote, updatedAt: movedAt } : quote);
   }
   return quotes;
 }
@@ -107,21 +206,16 @@ export function quoteByKey(rates: Rates, key: string): Quote | undefined {
 }
 
 /**
- * Most recent `fechaActualizacion` among the DolarAPI quotes, or null. The
- * ECB date is left out: it is a day, with no time.
+ * Most recent update among the dollars and the currencies, or null. The ECB
+ * date is left out: it is a day, with no time.
  */
-export function latestUpdate(rates: Rates): Date | null {
-  let latest: Date | null = null;
-  for (const map of [rates.dollars, rates.currencies]) {
-    for (const { updatedAt } of map.values()) {
-      if (updatedAt && (!latest || updatedAt > latest)) latest = updatedAt;
-    }
-  }
-  return latest;
-}
+export const latestUpdate = ({ dollars, currencies }: Rates): Date | null =>
+  latest([...dollars.values(), ...currencies.values()].map(({ updatedAt }) => updatedAt));
 
 /** Requests that take longer than this are aborted. */
 export const TIMEOUT_MS = 10_000;
+/** The check gets less time, because the prices wait for it. */
+const CHECK_TIMEOUT_MS = 3_000;
 
 export async function fetchJson(
   url: string,
@@ -145,13 +239,26 @@ export interface FetchResult {
   errors: unknown[];
 }
 
-/** The quotes of the dollars alone. Throws if they do not arrive. */
-export const fetchDollars = async (fetchFn: typeof fetch = fetch): Promise<QuoteMap> =>
-  parseQuotes(await fetchJson(DOLLARS_URL, fetchFn), "casa");
+const valueOf = <T>(result: PromiseSettledResult<T>): T | null =>
+  result.status === "fulfilled" ? result.value : null;
+
+/** The quotes of the dollars alone, checked. One source is enough: it throws if both fail. */
+export async function fetchDollars(fetchFn: typeof fetch = fetch): Promise<QuoteMap> {
+  const [dollars, checks] = await Promise.allSettled([
+    fetchJson(DOLLARS_URL, fetchFn).then((data) => parseQuotes(data, "casa")),
+    fetchJson(CHECK_URL, fetchFn, { signal: AbortSignal.timeout(CHECK_TIMEOUT_MS) }).then((data) =>
+      parseChecks(data, Date.now()),
+    ),
+  ]);
+  const quotes = checkDollars(valueOf(dollars) ?? new Map(), valueOf(checks) ?? new Map());
+  if (dollars.status === "rejected" && quotes.size === 0) throw dollars.reason;
+  return quotes;
+}
 
 /**
- * Fetches the three sources in parallel. One failing does not hide the
- * others: its result comes back as null and its error is in `errors`.
+ * Fetches the dollars, the currencies and the ECB rates in parallel. One
+ * failing does not hide the others: its result comes back as null and its
+ * error is in `errors`.
  *
  * The ECB publishes one rate per business day, and Frankfurter lets the
  * browser cache it for a day, so most refreshes do not reach its server.
@@ -162,12 +269,10 @@ export async function fetchRates(fetchFn: typeof fetch = fetch): Promise<FetchRe
     fetchJson(CURRENCIES_URL, fetchFn).then((data) => parseQuotes(data, "moneda")),
     fetchJson(ECB_URL, fetchFn).then(parseEcbRates),
   ]);
-  const value = <T>(result: PromiseSettledResult<T>): T | null =>
-    result.status === "fulfilled" ? result.value : null;
   return {
-    dollars: value(dollars),
-    currencies: value(currencies),
-    ecb: value(ecb),
+    dollars: valueOf(dollars),
+    currencies: valueOf(currencies),
+    ecb: valueOf(ecb),
     errors: [dollars, currencies, ecb]
       .filter((result) => result.status === "rejected")
       .map((result) => result.reason),

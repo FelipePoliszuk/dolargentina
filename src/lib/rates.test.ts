@@ -188,30 +188,55 @@ describe("pickQuote", () => {
 });
 
 describe("checkDollars", () => {
-  const today = new Date("2026-12-27T18:05:00Z");
-  const checks = parseChecks([mep, { ...mep, origin: "CCL" }, { ...mep, origin: "BLUE" }], SUNDAY);
+  const MEP_CLOSE = "2026-12-24T15:30:34.374-03:00";
+  const CCL_CLOSE = "2026-12-24T18:10:35.040-03:00";
+  /** The second source on that Sunday. The blue dollar had the same price since the day before the close. */
+  const second = (blue = "2026-12-23T15:25:30.367-03:00") => [
+    { ...mep, updatedAt: MEP_CLOSE },
+    { ...mep, origin: "CCL", updatedAt: CCL_CLOSE },
+    { ...mep, origin: "BLUE", updatedAt: blue },
+    { ...mep, origin: "BNA", updatedAt: "2026-12-21T11:45:22.249-03:00" },
+    { ...mep, origin: "CRIPTO", updatedAt: "2026-12-27T10:00:00.000-03:00" },
+  ];
+  /** The date of each dollar after the check, if the first source gives them all the same. */
+  const datesAt = (updatedAt: string, checks: object[]) => {
+    const quote = { buy: 1660, sell: 1665, updatedAt: new Date(updatedAt) };
+    const ids = ["oficial", "blue", "bolsa", "contadoconliqui", "cripto"];
+    const quotes = checkDollars(new Map(ids.map((id) => [id, quote])), parseChecks(checks, SUNDAY));
+    return Object.fromEntries([...quotes].map(([id, { updatedAt }]) => [id, updatedAt]));
+  };
+  const NOW = "2026-12-27T15:05:00-03:00";
 
-  it("dates the dollars of the stock market at their last close", () => {
-    const quotes = checkDollars(
-      new Map(["bolsa", "contadoconliqui", "blue"].map((id) => [id, { buy: 1660, sell: 1665, updatedAt: today }])),
-      checks,
-    );
-    const closed = new Date(mep.updatedAt);
-    expect(quotes.get("bolsa")).toEqual({ buy: 1660, sell: 1665, updatedAt: closed });
-    expect(quotes.get("contadoconliqui")?.updatedAt).toEqual(closed);
-    // People buy this one on any day.
-    expect(quotes.get("blue")?.updatedAt).toEqual(today);
+  it("has the date of the last close on a day without a market", () => {
+    expect(datesAt(NOW, second())).toEqual({
+      bolsa: new Date(MEP_CLOSE),
+      contadoconliqui: new Date(CCL_CLOSE),
+      blue: new Date(CCL_CLOSE),
+      // The bank gives its own time, and the crypto dollar changes every day.
+      oficial: new Date(NOW),
+      cripto: new Date(NOW),
+    });
+  });
+
+  it("has a later date for the blue dollar if its price changed", () => {
+    const changed = "2026-12-27T10:20:00-03:00";
+    expect(datesAt(NOW, second(changed)).blue).toEqual(new Date(changed));
   });
 
   it("keeps an older date of the first source", () => {
-    const wednesday = new Date("2026-12-23T20:00:00Z");
-    const quotes = checkDollars(new Map([["bolsa", { buy: 1660, sell: 1665, updatedAt: wednesday }]]), checks);
-    expect(quotes.get("bolsa")?.updatedAt).toEqual(wednesday);
+    const wednesday = "2026-12-23T17:00:00-03:00";
+    const dates = datesAt(wednesday, second());
+    expect([dates.blue, dates.bolsa]).toEqual([new Date(wednesday), new Date(wednesday)]);
+  });
+
+  it("keeps the date of the blue dollar if nobody knows when the market closed", () => {
+    expect(datesAt(NOW, second().slice(2)).blue).toEqual(new Date(NOW));
   });
 
   it("adds the dollars that only one source has", () => {
-    const only = new Map([["tarjeta", { buy: 2086.5, sell: 2151.5, updatedAt: today }]]);
-    expect([...checkDollars(only, checks).keys()].sort()).toEqual(["blue", "bolsa", "contadoconliqui", "tarjeta"]);
+    const only = new Map([["tarjeta", { buy: 2086.5, sell: 2151.5, updatedAt: new Date(NOW) }]]);
+    const quotes = checkDollars(only, parseChecks([mep], SUNDAY));
+    expect([...quotes.keys()]).toEqual(["tarjeta", "bolsa"]);
   });
 });
 

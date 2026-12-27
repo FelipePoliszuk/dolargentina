@@ -56,6 +56,13 @@ const toDate = (value: unknown): Date | null => {
   return Number.isNaN(date.getTime()) ? null : date;
 };
 
+/** The most recent date, or null if there are none. */
+function latest(dates: (Date | null)[]): Date | null {
+  let last: Date | null = null;
+  for (const date of dates) if (date && (!last || date > last)) last = date;
+  return last;
+}
+
 /** Turns a DolarAPI response into quotes keyed by `casa` or `moneda`. */
 export function parseQuotes(data: unknown, key: "casa" | "moneda"): QuoteMap {
   if (!Array.isArray(data)) {
@@ -126,21 +133,33 @@ export function pickQuote(quote: Quote | undefined, check: Check | undefined): Q
   return distance(other) < distance(quote) ? other : quote;
 }
 
-/** Dollars of the stock market. DolarAPI dates them today, even on a Sunday. */
-const STOCK_MARKET: ReadonlySet<string> = new Set(["bolsa", "contadoconliqui"]);
+/** Dollars of the stock market. While it is open, their prices change all the time. */
+const STOCK_MARKET: readonly string[] = ["bolsa", "contadoconliqui"];
 
-/** The quote of each dollar after the check. */
+/**
+ * When the market of a dollar last moved, as far as the second source knows:
+ * it dates a price when it changes. DolarAPI gives the current time to the
+ * blue, MEP and CCL dollars, even on a Sunday. The other ones have the time
+ * of the bank, and the crypto one changes every day.
+ */
+function lastMove(id: string, checks: ReadonlyMap<string, Check>): Date | null {
+  const changedAt = (id: string) => checks.get(id)?.quote.updatedAt ?? null;
+  if (STOCK_MARKET.includes(id)) return changedAt(id);
+  // The price of the blue one can be the same for days. The stock market
+  // tells which was the last one with business.
+  const lastClose = latest(STOCK_MARKET.map(changedAt));
+  return id === "blue" && lastClose ? latest([lastClose, changedAt(id)]) : null;
+}
+
+/** The quote of each dollar after the check. Without a market, it has the date of the last close. */
 export function checkDollars(dollars: QuoteMap, checks: ReadonlyMap<string, Check>): QuoteMap {
   const quotes = new Map(dollars);
   for (const { id } of DOLLAR_RATES) {
-    const check = checks.get(id);
-    const quote = pickQuote(dollars.get(id), check);
+    const quote = pickQuote(dollars.get(id), checks.get(id));
     if (!quote) continue;
-    // The second source dates a price when it got there: on a Sunday, at the
-    // last close.
-    const closedAt = STOCK_MARKET.has(id) ? check?.quote.updatedAt : null;
-    const isOlder = closedAt && quote.updatedAt && closedAt < quote.updatedAt;
-    quotes.set(id, isOlder ? { ...quote, updatedAt: closedAt } : quote);
+    const movedAt = lastMove(id, checks);
+    const isOlder = movedAt && quote.updatedAt && movedAt < quote.updatedAt;
+    quotes.set(id, isOlder ? { ...quote, updatedAt: movedAt } : quote);
   }
   return quotes;
 }
@@ -190,15 +209,8 @@ export function quoteByKey(rates: Rates, key: string): Quote | undefined {
  * Most recent update among the dollars and the currencies, or null. The ECB
  * date is left out: it is a day, with no time.
  */
-export function latestUpdate(rates: Rates): Date | null {
-  let latest: Date | null = null;
-  for (const map of [rates.dollars, rates.currencies]) {
-    for (const { updatedAt } of map.values()) {
-      if (updatedAt && (!latest || updatedAt > latest)) latest = updatedAt;
-    }
-  }
-  return latest;
-}
+export const latestUpdate = ({ dollars, currencies }: Rates): Date | null =>
+  latest([...dollars.values(), ...currencies.values()].map(({ updatedAt }) => updatedAt));
 
 /** Requests that take longer than this are aborted. */
 export const TIMEOUT_MS = 10_000;

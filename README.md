@@ -15,7 +15,7 @@ Está hecho con Astro, TypeScript y Tailwind CSS. Las páginas son estáticas, y
 3. Las respuestas se validan y se convierten en cotizaciones. Si falla un pedido, lo que llegó de los otros se muestra igual. Si falla una actualización, quedan los últimos datos y aparece un aviso con un botón para reintentar.
 4. Cada precio del dólar se compara con el de MonedAPI. Si difieren en más de un 8%, uno de los dos está mal, y se muestra el que esté más cerca del último cierre, que también da MonedAPI. Si una de las dos fuentes no responde, alcanza con la otra.
 5. El dólar blue va primero, con un gráfico del último año que termina en el precio de ese momento. Si el gráfico no carga, el precio se ve igual, y se vuelve a intentar con la próxima actualización.
-6. Los precios se muestran con el formato de Argentina ("$ 1.645,00") y con la hora en que se actualizó cada cotización, en horario de Buenos Aires. El MEP y el CCL llevan la del último precio de la Bolsa, que un domingo es la del cierre anterior.
+6. Los precios se muestran con el formato de Argentina ("$ 1.645,00") y con la hora en que se actualizó cada cotización, en horario de Buenos Aires. En los días sin mercado, el blue, el MEP y el CCL llevan la del último cierre.
 
 ## Páginas de cada dólar
 
@@ -177,7 +177,7 @@ GitHub Actions corre los tests, el chequeo de tipos y el build en cada push a `m
 
 ## Notas
 
-- Las cotizaciones cambian en días hábiles. Los fines de semana y feriados se ven las del último día hábil, con su fecha.
+- Las cotizaciones cambian en días hábiles. Los fines de semana y feriados se ven las del último día hábil, con su fecha. El dólar cripto es la excepción, porque opera todos los días. Las otras monedas pueden moverse un poco en un feriado argentino, porque también dependen de los mercados de otros países.
 - El Banco Central Europeo publica un cambio por día hábil. Frankfurter deja guardarlo un día en la caché del navegador, así que casi todas las actualizaciones lo leen de ahí.
 - El tema claro u oscuro sigue al del sistema hasta que se elige uno con el botón, y queda guardado en el navegador.
 - Los precios se comparan por un caso real: desde el 24 de diciembre de 2026, DolarAPI mostró varios días el MEP a $ 1.928,80, cuando había cerrado a $ 1.664,79. La regla se probó con 3.648 precios de enero de 2024 a abril de 2026: cambió ocho, y los ocho estaban mal.

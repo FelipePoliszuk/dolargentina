@@ -21,6 +21,7 @@ import {
   parseYearlyInflation,
   weekdaysAgo,
   withQuote,
+  withWholesale,
 } from "./history";
 import { monthOf } from "./chart";
 import { lastMonth } from "./price-index";
@@ -64,16 +65,9 @@ describe("parseDollarHistory", () => {
     expect(history.get("blue")).toHaveLength(1);
   });
 
-  it("leaves out the days when the source repeats an old wholesale price", () => {
-    const days = ["2023-12-12", "2023-12-13", "2024-01-10", "2024-01-11"];
-    const history = parseDollarHistory(
-      days.flatMap((day) => [price("mayorista", day, 366.45), price("oficial", day, 400)]),
-    );
-    expect(history.get("mayorista")?.map(({ time }) => time)).toEqual([
-      Date.UTC(2023, 11, 12),
-      Date.UTC(2024, 0, 11),
-    ]);
-    expect(history.get("oficial")).toHaveLength(4);
+  it("leaves out the wholesale dollar, which has old prices", () => {
+    const history = parseDollarHistory([price("mayorista", "2024-01-10", 366.45), price("blue", "2024-01-10", 1120)]);
+    expect([...history.keys()]).toEqual(["blue"]);
   });
 
   it.each([null, {}, [], "error", [{ casa: "blue" }]])("rejects %j", (data) => {
@@ -164,6 +158,25 @@ describe("lastDay", () => {
       price("oficial", "2026-12-22", 1650),
     ]);
     expect(lastDay(history)).toBe(Date.UTC(2026, 11, 23));
+  });
+});
+
+describe("withWholesale", () => {
+  const history = parseDollarHistory([price("blue", "2026-12-24", 1705), price("blue", "2026-12-27", 1705)]);
+  const day = (number: number, value: number) => ({ time: Date.UTC(2026, 11, number), value });
+
+  it("ends on the last day of the others", () => {
+    // It has no price on Christmas nor on the weekend.
+    const closed = withWholesale(history, [day(23, 1629.2), day(24, 1629.9)]);
+    expect(closed.get("mayorista")).toEqual([day(23, 1629.2), day(24, 1629.9), day(27, 1629.9)]);
+    // On the evening of Monday it already has the one of that day.
+    const early = withWholesale(history, [day(24, 1629.9), day(28, 1631)]);
+    expect(early.get("mayorista")).toEqual([day(24, 1629.9), day(27, 1629.9)]);
+    expect(early.get("blue")).toEqual(history.get("blue"));
+  });
+
+  it("keeps the others without it", () => {
+    expect(withWholesale(history, null)).toEqual(history);
   });
 });
 
@@ -270,6 +283,25 @@ describe("fetching the series", () => {
       { url: dollarPricesUrl("blue"), cache: "force-cache" },
       { url: dollarPricesUrl("blue"), cache: "default" },
     ]);
+  });
+
+  it("leaves out the days when the price of the MEP dollar is wrong", async () => {
+    const mep = [
+      price("bolsa", "2026-12-21", 1660, null),
+      price("bolsa", "2026-12-22", 1663.1, 1655.9),
+      // The one that the source had from December 24.
+      price("bolsa", "2026-12-23", 1928.8, 1597),
+    ];
+    // The CCL had a gap like that before an election, and it was right.
+    const ccl = price("contadoconliqui", "2023-10-04", 868.54, 775.19);
+    const all = await fetchDollarHistory({ fetchFn: server([...mep, ccl]).fetchFn });
+    expect(all.get("bolsa")?.map(({ value }) => value)).toEqual([1660, 1663.1]);
+    expect(all.get("contadoconliqui")).toHaveLength(1);
+
+    const { fetchFn, requests } = server(mep);
+    expect((await fetchDollarPrices("bolsa", { fetchFn })).map(({ value }) => value)).toEqual([1660, 1663.1]);
+    // The source has nothing newer, so it does not ask again.
+    expect(requests).toHaveLength(1);
   });
 
   it("fails when the answer has another dollar type", async () => {

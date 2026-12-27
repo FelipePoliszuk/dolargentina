@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   DAY,
   barPath,
+  extendTo,
   inflationAxis,
   lastPoint,
   linePath,
@@ -284,6 +285,21 @@ describe("valueAt", () => {
     expect(valueAt(points, at("2026-01-06"))).toBeUndefined();
     expect(valueAt(points, at("2026-02-02"))).toBeUndefined();
     expect(valueAt([], at("2026-01-02"))).toBeUndefined();
+  });
+});
+
+describe("extendTo", () => {
+  const points = [{ time: at("2026-12-22"), value: 10 }, { time: at("2026-12-23"), value: 20, buy: 19 }];
+
+  it("repeats the last price while the market is closed", () => {
+    expect(extendTo(points, at("2026-12-27"))).toEqual([...points, { time: at("2026-12-27"), value: 20, buy: 19 }]);
+    // As far as the line goes without a break.
+    expect(extendTo(points, at("2026-12-30"))).toHaveLength(3);
+  });
+
+  it("leaves a series that ended before, or that gets there, as it is", () => {
+    for (const day of ["2026-12-31", "2026-12-23", "2026-12-20"]) expect(extendTo(points, at(day))).toEqual(points);
+    expect(extendTo([], at("2026-12-27"))).toEqual([]);
   });
 });
 

@@ -1,5 +1,7 @@
 import type { Page } from "@playwright/test";
+import { wholesaleDollarUrls } from "../src/lib/central-bank";
 import { DOLLAR_HISTORY_URL } from "../src/lib/history";
+import { NOW } from "./responses";
 import { expect, test } from "./site";
 
 const chart = (page: Page, name: string) => page.getByRole("region", { name, exact: true });
@@ -14,6 +16,7 @@ test("shows who governed in each period", async ({ page }) => {
 
   await dollar.getByRole("radio", { name: "Todo" }).check({ force: true });
   await expect(presidents(page, "Historial del dólar")).toHaveText([
+    "Cristina Fernández",
     "Mauricio Macri",
     "Alberto Fernández",
     "Javier Milei",
@@ -173,6 +176,17 @@ test("has the same data in a table", async ({ page }) => {
   const yearly = chart(page, "Inflación año por año");
   await yearly.getByText("Ver los datos en una tabla").click();
   await expect(yearly.getByRole("row", { name: "2024 150,0%" })).toBeVisible();
+});
+
+test("shows the other dollars when the Central Bank does not answer", async ({ page, down }) => {
+  const dollar = chart(page, "Historial del dólar");
+  await expect(dollar.getByRole("button", { name: /^Mayorista/ })).toContainText("$ 400,00");
+
+  for (const url of wholesaleDollarUrls(NOW.getTime())) down.add(url);
+  await page.reload();
+  await expect(dollar.getByRole("button", { name: /^Blue/ })).toContainText("$ 400,00");
+  await expect(dollar.getByRole("button", { name: /^Mayorista/ })).toContainText("Sin datos");
+  await expect(dollar.getByRole("alert")).toHaveCount(0);
 });
 
 test("tries again when a chart does not load", async ({ page, down }) => {

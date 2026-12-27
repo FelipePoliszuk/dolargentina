@@ -2,7 +2,7 @@
 // or just keeping up with prices, on each day since it was invested.
 
 import type { InvestmentId } from "../data/investments";
-import { DAY, lastPoint, monthStart, valueAt, type Month, type Point } from "./chart";
+import { DAY, extendTo, lastPoint, monthStart, valueAt, type Month, type Point } from "./chart";
 import { lastDay, type DollarHistory, type DollarPoint } from "./history";
 import { lastMonth, levelAt, middleOf, projectIndex, type PriceIndex } from "./price-index";
 
@@ -80,7 +80,7 @@ export function compareInvestments(
 ): Comparison {
   const start = monthStart(month) + 14 * DAY;
   const end = lastDay(dollars);
-  const inDollars = (id: string) => dollarValues(dollars.get(id) ?? [], amount, start, end);
+  const inDollars = (id: string) => dollarValues(extendTo(dollars.get(id) ?? [], end), amount, start, end);
   return {
     start,
     end,

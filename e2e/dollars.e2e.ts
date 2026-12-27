@@ -41,6 +41,14 @@ test("shows more years of a dollar", async ({ page }) => {
   await expect(page.getByRole("article")).toContainText(/\d\d\/01\/2019: \$\s100,00/);
 });
 
+test("takes the history of the wholesale dollar from the Central Bank", async ({ page }) => {
+  await page.goto("/dolar-mayorista");
+  const chart = page.getByRole("img", { name: /^Dólar mayorista/ });
+  await expect(chart).toHaveAccessibleName(/^Dólar mayorista, último año: .* más bajo fue \$\s400,00 /);
+  await page.getByRole("radio", { name: "Todo" }).check({ force: true });
+  await expect(chart).toHaveAccessibleName(/^Dólar mayorista, desde 2011: /);
+});
+
 test("goes from a dollar to another, and to the sections of the home page", async ({ page }) => {
   await page.goto("/dolar-oficial");
   const dollars = page.getByRole("navigation", { name: "Tipos de dólar" });

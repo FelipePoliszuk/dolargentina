@@ -1,4 +1,5 @@
 import { DOLLAR_HISTORY } from "../data/rates";
+import { fetchWholesaleDollar } from "../lib/central-bank";
 import {
   monthOf,
   monthStart,
@@ -9,7 +10,7 @@ import {
   type Point,
 } from "../lib/chart";
 import { formatLongDay, formatLongMonthYear, formatMonthYear, formatNumericDay, formatPesos } from "../lib/format";
-import { fetchDollarHistory, fetchPriceIndex, lastDay, type DollarHistory } from "../lib/history";
+import { fetchDollarHistory, fetchPriceIndex, lastDay, withWholesale, type DollarHistory } from "../lib/history";
 import { adjustPrices, lastMonth, usesDoubtfulData, type PriceIndex } from "../lib/price-index";
 import { setupChartCard, type Cursor, type Table, type View } from "./chart-card";
 import { drawLines } from "./line-chart";
@@ -161,10 +162,18 @@ export function setupDollarChart() {
 
   const { render } = setupChartCard<DollarHistory>({
     id: "dollar-chart",
-    load(options) {
+    async load(options) {
       // Some browsers keep the option checked after a reload.
       loadIndex();
-      return fetchDollarHistory(options);
+      const [history, wholesale] = await Promise.all([
+        fetchDollarHistory(options),
+        // The others are worth showing without it.
+        fetchWholesaleDollar(options).catch((reason) => {
+          console.error("No se pudo obtener el historial del dólar mayorista:", reason);
+          return null;
+        }),
+      ]);
+      return withWholesale(history, wholesale);
     },
     draw,
     table,

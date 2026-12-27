@@ -1,9 +1,9 @@
 // The price of the dollar and the country risk on each day, and the inflation
 // of each year and each month, from ArgentinaDatos (https://argentinadatos.com).
 
-import { DAY, monthOf, monthStart, type Month, type Point } from "./chart";
+import { DAY, extendTo, monthOf, monthStart, type Month, type Point } from "./chart";
 import { chainInflation, type Inflation, type PriceIndex } from "./price-index";
-import { fetchJson, type Quote } from "./rates";
+import { areClose, fetchJson, type Quote } from "./rates";
 import type { DollarType } from "../data/rates";
 
 export const DOLLAR_HISTORY_URL = "https://api.argentinadatos.com/v1/cotizaciones/dolares";
@@ -23,20 +23,14 @@ export interface DollarPoint extends Point {
 export type DollarHistory = Map<string, DollarPoint[]>;
 
 /**
- * Days when ArgentinaDatos repeats an old price, first and last included.
- * The wholesale rate of the Central Bank was 22% higher in the first
- * stretch and 118% in the second, which hides the devaluation of December
- * 13, 2023. The chart leaves them out.
+ * ArgentinaDatos repeats an old price of the wholesale dollar for weeks,
+ * which in December 2023 hid a devaluation of 118%. That one comes from the
+ * Central Bank: fetchWholesaleDollar() in central-bank.ts.
  */
-const STALE_DAYS: Record<string, [from: string, to: string][]> = {
-  mayorista: [
-    ["2023-09-08", "2023-09-12"],
-    ["2023-12-13", "2024-01-10"],
-  ],
-};
+const WHOLESALE = "mayorista";
 
-const isStale = (id: string, day: string) =>
-  STALE_DAYS[id]?.some(([from, to]) => day >= from && day <= to) ?? false;
+/** The dollars whose prices come from here. */
+export type HistoryDollar = Exclude<DollarType, typeof WHOLESALE>;
 
 export const isDay = (value: unknown): value is string =>
   typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value) && !Number.isNaN(Date.parse(value));
@@ -58,12 +52,12 @@ const byTime = (a: Point, b: Point) => a.time - b.time;
 
 /**
  * Turns [{"casa":"blue","compra":1685,"venta":1705,"fecha":"2026-12-23"}, ...]
- * into one series per dollar type.
+ * into one series per dollar type, without the wholesale one.
  */
 export function parseDollarHistory(data: unknown): DollarHistory {
   const history: DollarHistory = new Map();
   for (const { casa, fecha, compra, venta } of rows(data)) {
-    if (typeof casa !== "string" || !isDay(fecha) || isStale(casa, fecha) || !isPositive(venta)) continue;
+    if (typeof casa !== "string" || casa === WHOLESALE || !isDay(fecha) || !isPositive(venta)) continue;
     const points = history.get(casa) ?? [];
     points.push({ time: Date.parse(fecha), value: venta, ...(isPositive(compra) && { buy: compra }) });
     history.set(casa, points);
@@ -180,22 +174,46 @@ export function weekdaysAgo(count: number): number {
   return day;
 }
 
-/** The price of each day is added when it ends. */
-export const fetchDollarHistory = (options: Options = {}): Promise<DollarHistory> =>
-  fetchSeries(DOLLAR_HISTORY_URL, parseDollarHistory, (history) => lastDay(history) >= yesterday(), options);
+/**
+ * Leaves out the days with a wrong price. The MEP dollar costs almost what
+ * it pays. Both prices were only far apart from December 24, 2026, when the
+ * source had it 16% too high for days. This does not work for the others:
+ * the ones of the CCL were far apart in October 2023, and right.
+ *
+ * It goes after fetchSeries(): a copy that ends in a wrong day is not old.
+ */
+const withoutErrors = (id: string, points: DollarPoint[]): DollarPoint[] =>
+  id === "bolsa" ? points.filter(({ value, buy }) => buy === undefined || areClose(value, buy)) : points;
+
+/** Every dollar type but the wholesale one. The price of each day is added when it ends. */
+export async function fetchDollarHistory(options: Options = {}): Promise<DollarHistory> {
+  const isCurrent = (history: DollarHistory) => lastDay(history) >= yesterday();
+  const history = await fetchSeries(DOLLAR_HISTORY_URL, parseDollarHistory, isCurrent, options);
+  return new Map([...history].map(([id, points]) => [id, withoutErrors(id, points)]));
+}
 
 /** The same for a single dollar type, which is a tenth of the size. */
-export const fetchDollarPrices = (id: DollarType, options: Options = {}): Promise<DollarPoint[]> =>
-  fetchSeries(
-    dollarPricesUrl(id),
-    (data) => {
-      const points = parseDollarHistory(data).get(id);
-      if (!points) throw new Error(`ArgentinaDatos returned no prices of the dollar "${id}"`);
-      return points;
-    },
-    (points) => points[points.length - 1].time >= yesterday(),
-    options,
-  );
+export async function fetchDollarPrices(id: HistoryDollar, options: Options = {}): Promise<DollarPoint[]> {
+  const parse = (data: unknown) => {
+    const points = parseDollarHistory(data).get(id);
+    if (!points) throw new Error(`ArgentinaDatos returned no prices of the dollar "${id}"`);
+    return points;
+  };
+  const isCurrent = (points: DollarPoint[]) => points[points.length - 1].time >= yesterday();
+  return withoutErrors(id, await fetchSeries(dollarPricesUrl(id), parse, isCurrent, options));
+}
+
+/**
+ * Adds the wholesale dollar, which comes from another source, and ends every
+ * series on the last day of the others. A market that closed repeats its last
+ * price, and the one of today waits: the others get it when the day ends.
+ */
+export function withWholesale(history: DollarHistory, wholesale: readonly Point[] | null): DollarHistory {
+  const end = lastDay(history);
+  const all = new Map(history);
+  if (wholesale) all.set(WHOLESALE, wholesale.filter(({ time }) => time <= end));
+  return new Map([...all].map(([id, points]) => [id, extendTo(points, end)]));
+}
 
 /** Ends a series with the current price, which takes the place of the one of its day. */
 export function withQuote(points: readonly Point[], quote: Quote | undefined): Point[] {

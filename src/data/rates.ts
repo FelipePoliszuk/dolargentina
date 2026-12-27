@@ -40,10 +40,11 @@ export const ECB_CURRENCIES = [
 ] as const;
 
 /**
- * Dollar types with a price for each day in ArgentinaDatos, keyed by its
- * `casa` field, for the history chart. The line color of each one is
- * --dollar-<id> in src/styles/global.css. The names are short to fit in
- * the legend, and the last one is only here: its prices end in 2023.
+ * Dollar types with a price for each day, for the history chart, keyed by
+ * the `casa` field of ArgentinaDatos. The wholesale one comes from the
+ * Central Bank. The line color of each one is --dollar-<id> in
+ * src/styles/global.css. The names are short to fit in the legend, and the
+ * last one is only here: its prices end in 2023.
  */
 export const DOLLAR_HISTORY = [
   { id: "oficial", name: "Oficial" },

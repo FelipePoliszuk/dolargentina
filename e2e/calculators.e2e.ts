@@ -81,13 +81,13 @@ test.describe("investments", () => {
   test("says what was better and compares it with inflation", async ({ page }) => {
     await page.goto("/#calculadora");
     await page.getByRole("radio", { name: "¿Qué convenía?" }).check({ force: true });
-    // A thousand dollars, bought at $ 100 and sold at $ 300.
+    // A thousand dollars, bought at $ 100 and sold at $ 300. The MEP ones are sold at $ 240.
     await expect(page.getByRole("status", { name: "Convenía" })).toHaveText("Dólar blue");
     await expect(page.getByText("Hoy tendrías $ 300.000 y le ganabas a la inflación")).toContainText("$ 250.000");
     const panel = page.getByRole("tabpanel", { name: "Calculadora" });
     await expect(panel.getByRole("definition").filter({ hasText: "$ 300.000" })).toBeVisible();
     await expect(panel.getByRole("definition").filter({ hasText: "compra 20,0% más" })).toBeVisible();
-    await expect(panel.getByRole("definition").filter({ hasText: "compra 20,0% menos" })).toBeVisible();
+    await expect(panel.getByRole("definition").filter({ hasText: "compra 4,0% menos" })).toBeVisible();
 
     await choose(page, "Año", "2025");
     await expect(page.getByRole("status", { name: "Convenía" })).toHaveText("Plazo fijo");

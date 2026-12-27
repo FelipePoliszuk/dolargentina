@@ -1,5 +1,5 @@
 import { DOLLAR_RATES } from "../src/data/rates";
-import { DOLLARS_URL } from "../src/lib/rates";
+import { CHECK_URL, DOLLARS_URL } from "../src/lib/rates";
 import { expect, test } from "./site";
 
 test("opens the page of a dollar from its card, and goes back", async ({ page }) => {
@@ -13,7 +13,7 @@ test("opens the page of a dollar from its card, and goes back", async ({ page })
   await expect(page).toHaveURL(/\/dolar-mep\/?$/);
   await expect(page).toHaveTitle(/^Dólar MEP hoy/);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Dólar MEP hoy");
-  await expect(page.getByRole("article").getByRole("definition")).toHaveText(["$ 250,00", "$ 200,00"]);
+  await expect(page.getByRole("article").getByRole("definition")).toHaveText(["$ 250,00", "$ 240,00"]);
   await expect(page.getByRole("heading", { level: 2 })).toHaveText([
     "Avisarme cuando llegue a un precio",
     "Qué es",
@@ -55,7 +55,7 @@ test("goes from a dollar to another, and to the sections of the home page", asyn
 });
 
 test("explains a dollar without its price, and tries again", async ({ page, down }) => {
-  down.add(DOLLARS_URL);
+  for (const url of [DOLLARS_URL, CHECK_URL]) down.add(url);
   await page.goto("/dolar-ccl");
   const warning = page.getByRole("alert");
   await expect(warning).toContainText("No se pudieron cargar las cotizaciones.");

@@ -3,16 +3,17 @@
 
 /**
  * US dollar rates, keyed by the `casa` field of DolarAPI's /v1/dolares.
- * Each one has a page of its own at `path`.
+ * Each one has a page of its own at `path`. `origin` is the same dollar in
+ * MonedAPI, which checks the price.
  */
 export const DOLLAR_RATES = [
-  { id: "oficial", name: "Dólar oficial", path: "/dolar-oficial" },
-  { id: "blue", name: "Dólar blue", path: "/dolar-blue" },
-  { id: "bolsa", name: "Dólar MEP", path: "/dolar-mep" },
-  { id: "contadoconliqui", name: "Dólar CCL", path: "/dolar-ccl" },
-  { id: "tarjeta", name: "Dólar tarjeta", path: "/dolar-tarjeta" },
-  { id: "mayorista", name: "Dólar mayorista", path: "/dolar-mayorista" },
-  { id: "cripto", name: "Dólar cripto", path: "/dolar-cripto" },
+  { id: "oficial", name: "Dólar oficial", path: "/dolar-oficial", origin: "BNA" },
+  { id: "blue", name: "Dólar blue", path: "/dolar-blue", origin: "BLUE" },
+  { id: "bolsa", name: "Dólar MEP", path: "/dolar-mep", origin: "BOLSA" },
+  { id: "contadoconliqui", name: "Dólar CCL", path: "/dolar-ccl", origin: "CCL" },
+  { id: "tarjeta", name: "Dólar tarjeta", path: "/dolar-tarjeta", origin: "TARJETA" },
+  { id: "mayorista", name: "Dólar mayorista", path: "/dolar-mayorista", origin: "MAYORISTA" },
+  { id: "cripto", name: "Dólar cripto", path: "/dolar-cripto", origin: "CRIPTO" },
 ] as const;
 
 /**

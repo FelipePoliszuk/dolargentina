@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test";
 import { dollarPricesUrl } from "../src/lib/history";
-import { CURRENCIES_URL, DOLLARS_URL, ECB_URL } from "../src/lib/rates";
+import { CHECK_URL, CURRENCIES_URL, DOLLARS_URL, ECB_URL } from "../src/lib/rates";
 import { expect, test } from "./site";
 
 /** The card of a dollar or a currency. */
@@ -12,11 +12,45 @@ test("shows both prices of each dollar, in the time of Argentina", async ({ page
 
   await expect(page.getByRole("article")).toHaveCount(7);
   await expect(card(page, "Dólar oficial").getByRole("definition")).toHaveText(["$ 300,00", "$ 400,00"]);
-  await expect(card(page, "Dólar MEP").getByRole("definition")).toHaveText(["$ 200,00", "$ 250,00"]);
+  await expect(card(page, "Dólar MEP").getByRole("definition")).toHaveText(["$ 240,00", "$ 250,00"]);
   await expect(card(page, "Dólar MEP")).toContainText("11:30");
   // The featured one starts with what it costs.
   await expect(card(page, "Dólar blue").getByRole("definition")).toHaveText(["$ 400,00", "$ 300,00"]);
   await expect(card(page, "Dólar blue")).toContainText("11:30");
+});
+
+test("does not show a wrong price of the first source", async ({ page }) => {
+  // As the MEP dollar of December 24, 2026: 16% over the last close.
+  await page.route(DOLLARS_URL, (route) =>
+    route.fulfill({
+      json: [
+        { casa: "bolsa", compra: 230, venta: 290 },
+        { casa: "blue", compra: 310, venta: 410 },
+      ],
+      headers: { "access-control-allow-origin": "*" },
+    }),
+  );
+  await page.goto("/");
+  await expect(card(page, "Dólar MEP").getByRole("definition")).toHaveText(["$ 240,00", "$ 250,00"]);
+  // A small difference is not an error.
+  await expect(card(page, "Dólar blue").getByRole("definition")).toHaveText(["$ 410,00", "$ 310,00"]);
+});
+
+test("needs only one of the two sources of the dollar", async ({ page, down }) => {
+  for (const url of [DOLLARS_URL, CHECK_URL]) {
+    down.clear();
+    down.add(url);
+    await page.goto("/");
+    await expect(card(page, "Dólar MEP").getByRole("definition")).toHaveText(["$ 240,00", "$ 250,00"]);
+    await expect(page.getByRole("alert")).toBeHidden();
+  }
+});
+
+test("does not wait long for the second source", async ({ page }) => {
+  // It never answers.
+  await page.route(CHECK_URL, () => {});
+  await page.goto("/");
+  await expect(card(page, "Dólar MEP").getByRole("definition")).toHaveText(["$ 240,00", "$ 250,00"], { timeout: 8000 });
 });
 
 test("shows the last year of the featured dollar", async ({ page }) => {
@@ -55,7 +89,7 @@ test("prices the pound and the zloty with the official dollar", async ({ page })
 });
 
 test("says that the prices could not load, and tries again", async ({ page, down }) => {
-  for (const url of [DOLLARS_URL, CURRENCIES_URL, ECB_URL, dollarPricesUrl("blue")]) down.add(url);
+  for (const url of [DOLLARS_URL, CHECK_URL, CURRENCIES_URL, ECB_URL, dollarPricesUrl("blue")]) down.add(url);
   await page.goto("/");
 
   const warning = page.getByRole("alert");

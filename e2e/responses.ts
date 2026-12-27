@@ -14,7 +14,7 @@ import {
   MONTHLY_INFLATION_URL,
   YEARLY_INFLATION_URL,
 } from "../src/lib/history";
-import { CURRENCIES_URL, DOLLARS_URL, ECB_URL } from "../src/lib/rates";
+import { CHECK_URL, CURRENCIES_URL, DOLLARS_URL, ECB_URL } from "../src/lib/rates";
 
 /** When the tests take place: a Thursday, at noon in Buenos Aires. */
 export const NOW = new Date("2026-12-24T12:00:00-03:00");
@@ -24,8 +24,8 @@ const RISE = Date.UTC(2024, 0, 1);
 
 /** Pesos to buy a dollar and pesos for selling it, before and after the rise. */
 const DOLLAR = { before: { venta: 100, compra: 90 }, after: { venta: 400, compra: 300 } };
-/** The MEP dollar goes up less. */
-const MEP = { before: { venta: 100, compra: 90 }, after: { venta: 250, compra: 200 } };
+/** The MEP dollar goes up less, and it pays almost what it costs. */
+const MEP = { before: { venta: 100, compra: 95 }, after: { venta: 250, compra: 240 } };
 
 const toDay = (time: number) => new Date(time).toISOString().slice(0, 10);
 
@@ -94,6 +94,15 @@ export const RESPONSES = new Map<string, unknown>([
   [
     DOLLARS_URL,
     DOLLAR_RATES.map(({ id }) => ({ casa: id, ...pricesOf(id).after, fechaActualizacion: "2026-12-24T14:30:00.000Z" })),
+  ],
+  // The second source says the same.
+  [
+    CHECK_URL,
+    DOLLAR_RATES.map(({ id, origin }) => {
+      const { compra: buy, venta: sell } = pricesOf(id).after;
+      const updatedAt = "2026-12-24T11:30:00-03:00";
+      return { origin, buy, sell, updatedAt, lastScrapedAt: NOW, change: { referenceValue: sell } };
+    }),
   ],
   [
     CURRENCIES_URL,

@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { DOLLARS_URL } from "../src/lib/rates";
+import { CHECK_URL, DOLLARS_URL } from "../src/lib/rates";
 import { createAlert, deleteAlert, listAlerts } from "../src/server/alerts-api";
 import type { Delivery } from "../src/server/check-alerts";
 import { browser, openTestStore } from "../src/server/test-store";
@@ -11,11 +11,12 @@ import { expect, test } from "./site";
 
 const FORM = "/dolar-oficial#alertas";
 
-/** Sets what the sources say a dollar costs and pays. */
-const setPrice = (page: Page, casa: string, compra: number, venta: number) =>
-  page.route(DOLLARS_URL, (route) =>
-    route.fulfill({ json: [{ casa, compra, venta }], headers: { "access-control-allow-origin": "*" } }),
-  );
+/** Sets what a dollar costs and pays, with nothing to check it. */
+async function setPrice(page: Page, casa: string, compra: number, venta: number) {
+  for (const [url, json] of [[DOLLARS_URL, [{ casa, compra, venta }]], [CHECK_URL, []]] as const) {
+    await page.route(url, (route) => route.fulfill({ json, headers: { "access-control-allow-origin": "*" } }));
+  }
+}
 
 /** Notifications that work in any browser, for a reader who gives an answer to the question. */
 const setNotifications = (page: Page, answer: NotificationPermission) =>

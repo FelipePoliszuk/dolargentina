@@ -3,7 +3,7 @@
 
 import { DOLLAR_RATES, type DollarType } from "../data/rates";
 import { formatPercent, formatPesos } from "./format";
-import type { Quote, QuoteMap } from "./rates";
+import { areClose, type Quote, type QuoteMap } from "./rates";
 
 export type Direction = "up" | "down";
 
@@ -46,17 +46,12 @@ export function planAlert(dollar: DollarType, target: number, current: number): 
   return parseNewAlert({ dollar, price, direction: price > current ? "up" : "down" });
 }
 
-/** The largest usual ratio between the two prices of a dollar. */
-const MAX_GAP = 1.08;
-
 /**
- * Whether a price can set off an alert. On some holidays DolarAPI has a
- * wrong one: on December 24, 2026 the MEP dollar cost 16% more than the day
- * before, and 21% more than it paid. From 2024 to 2026 the gap went over 8%
- * on seven days, and four of them were December 24 or 25.
+ * Whether a price can set off an alert. A second source already checks the
+ * prices, but it can fail: on December 24, 2026 DolarAPI had the MEP dollar
+ * 16% higher than the day before, and 21% over what it paid.
  */
-export const isReliable = ({ buy, sell }: Quote): boolean =>
-  buy !== null && sell !== null && sell / buy <= MAX_GAP && buy / sell <= MAX_GAP;
+export const isReliable = ({ buy, sell }: Quote): boolean => buy !== null && sell !== null && areClose(buy, sell);
 
 /** The price of each dollar that can set off an alert. */
 export const reliablePrices = (quotes: QuoteMap): Map<DollarType, number> =>
